@@ -233,7 +233,7 @@ setTimeout(() => { const l = document.getElementById('ld'); if (l && !l.hidden &
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/geometries/RoundedBoxGeometry.js"></script>
-<script src="tasks.js?v=1798050502"></script>
+<script src="tasks.js?v=1798050917"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -590,6 +590,20 @@ addEventListener('resize', () => { if (!$('exArrow').hidden) callout(true); });
 function optHTML(o, i, st) { return `<button class="opt ${st}" data-o="${i}"><span class="l">${'АБВГ'[i]}</span><span>${o.t}</span></button>`; }
 const who = say => `<div class="who"><img src="bothead.webp" alt="" width="56" height="57"><div class="say" id="say">${say}</div></div>`;
 const val = v => typeof v === 'function' ? v(S) : v;
+// a lone latin letter in Bit's words (x, a, b...) is easy to read as a Ukrainian word, so it gets a chip; inside an expression (next to +, =, a digit or a bracket) it stays plain
+const OPS = '+−-·×=()<>0123456789/';
+const hlVars = s => typeof s !== 'string' ? s : s.replace(/(<[^>]*>)|([a-z])/g, (m, tag, v, i, all) => {
+  if (tag) return m;
+  const L = all[i - 1] || ' ', R = all[i + 1] || ' ';
+  if (/[\wа-яіїєґ'’]/i.test(L) || /[\wа-яіїєґ'’]/i.test(R)) return m; // part of a word or of 13b, 2m
+  const pb = all.slice(0, i).replace(/\s+$/, ''), na = all.slice(i + 1).replace(/^\s+/, '');
+  const p = pb.slice(-1), n = na[0] || '';
+  const div = (c, near) => c === ':' && near; // ' : ' with spaces is division, 'word:' is punctuation
+  if (OPS.includes(p) && p !== '-' || OPS.includes(n) && n !== '-') return m;
+  if (p === '-' && pb.slice(-2, -1) !== ' ') return m;
+  if (div(p, /\s:$/.test(pb)) || div(n, /^:\s/.test(na))) return m;
+  return `<span class="v" style="--c:#ffb36b">${v}</span>`;
+});
 function fieldsOf(st) { return st.fields.map((f, i) => Object.assign({id: 'f' + i}, f)); }
 // operation signs the child picks: {·} in a field's text is an empty box that only the right sign fills
 const SIGNS = ['+', '−', '·', ':'];
@@ -656,7 +670,7 @@ function render() {
     work = `<button class="btn pri" id="next">${st.btn || 'Далі'}</button>`;
   }
   // the hint goes under the keys and buttons: when it appears or goes away nothing above it moves, so a tap lands where the child aimed
-  b.innerHTML = `${who(val(st.say))}<div class="work">${work}</div>${hintHTML()}`;
+  b.innerHTML = `${who(hlVars(val(st.say)))}<div class="work">${work}</div>${hintHTML()}`;
   const chk = $('check');
   if (chk) chk.disabled = signPhase(st) ? !Object.values(S.sg).some(c => c.some(Boolean)) : !fieldsOf(st).some(f => !S.okf[f.id] && S.vals[f.id]);
   callout(!!$('help'));
