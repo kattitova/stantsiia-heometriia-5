@@ -376,7 +376,7 @@ function cubeSet(parent, max, size, pos, col, opt = {}) {
   const o = {m, mat, max, size, end: 0, fade: null,
     place(i, k) { const [x, y, z] = pos(i), e = 1 - Math.pow(1 - k, 3), s = .5 + .5 * e; tmpV.set(x, y + (1 - e) * size * 1.6, z); tmpS.set(s, s, s); tmpM.compose(tmpV, tmpQ, tmpS); m.setMatrixAt(i, tmpM); },
     set(n, stagger = 30) {
-      n = Math.min(n, max); const now = performance.now(), cur = m.count; mat.opacity = 1; m.visible = true; o.fade = null;
+      n = Math.min(n, max); const now = performance.now(), cur = m.count; mat.opacity = 1; m.visible = true; o.fade = null; o.settled = false;
       if (n <= cur) { m.count = n; return; }
       for (let i = cur; i < n; i++) appear[i] = RM || stagger === 0 ? now - 1000 : now + (i - cur) * stagger;
       m.count = n; o.end = RM || stagger === 0 ? now : now + (n - cur) * stagger + 400;
@@ -387,7 +387,9 @@ function cubeSet(parent, max, size, pos, col, opt = {}) {
     hide() { m.count = 0; o.fade = null; mat.opacity = 1; },
     fadeOut(d = 900) { o.fade = {s: performance.now(), d: RM ? 1 : d}; },
     tick(now) {
-      if (now < o.end + 30) { for (let i = 0; i < m.count; i++) { const k = (now - appear[i]) / 380; if (k > -.01 && k < 1.05) o.place(i, Math.max(0, Math.min(1, k))); } m.instanceMatrix.needsUpdate = true; }
+      // every cube ends exactly in its place, even when frames come late (slow tablet, hidden tab): a cube never stays half-grown in the air
+      if (now < o.end + 30) { for (let i = 0; i < m.count; i++) { const k = (now - appear[i]) / 380; if (k > -.01) o.place(i, Math.max(0, Math.min(1, k))); } m.instanceMatrix.needsUpdate = true; o.settled = false; }
+      else if (!o.settled) { for (let i = 0; i < m.count; i++) o.place(i, 1); m.instanceMatrix.needsUpdate = true; o.settled = true; }
       if (o.fade) { const k = Math.min(1, (now - o.fade.s) / o.fade.d); mat.opacity = 1 - k; if (k >= 1) { o.fade = null; m.count = 0; mat.opacity = 1; } }
     }};
   cubeSets.push(o); return o;
@@ -455,7 +457,9 @@ function fitCamera() {
   const rPx = Math.min(BG.r * bw, .34 * W);
   camDist = (H / 2) * worldR / (rPx * t);
   fitOff = {W, H, px, py}; applyOffset();
-  const off = camera.position.clone().sub(controls.target); if (off.lengthSq() > 0) camera.position.copy(controls.target).add(off.setLength(camDist));
+  // a resize keeps the zoom of the view: from above a flat net keeps its close-up distance
+  const off = camera.position.clone().sub(controls.target), len = off.length();
+  if (len > 0) { const close = topFit && Math.acos(Math.max(-1, Math.min(1, off.y / len))) < .6; camera.position.copy(controls.target).add(off.setLength(close ? topView().d : camDist)); }
 }
 // the shapes sit on the painted platform when seen from the side; looking from above, the painted floor no longer matches,
 // so the scene slides to the middle of the stage and nothing falls off its bottom edge

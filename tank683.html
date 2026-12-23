@@ -563,7 +563,7 @@ function drawFormula(vals, total) {
 // ---------- camera: the floor centre sits on the painted platform ----------
 const BG = {w: 2048, h: 1152, cx: .5, cy: .79, r: .27}, R_WORLD = 13, POLAR = 1.35, TGT = new THREE.Vector3(-1.8, 0, 0);
 const VIEWS = {start: [-.5, POLAR], front: [0, POLAR], side: [Math.PI / 2, POLAR], top: [0, .22]};
-let camTween = null, camDist = 40;
+let cubesSettled = false, camTween = null, camDist = 40;
 function fitCamera() {
   const W = stage.clientWidth, H = stage.clientHeight, sc = Math.max(W / BG.w, H / BG.h);
   const bw = BG.w * sc, bh = BG.h * sc, px = (W - bw) / 2 + BG.cx * bw, py = (H - bh) / 2 + BG.cy * bh;
@@ -602,10 +602,11 @@ function frame(now) {
     if (k >= 1) camTween = null;
   }
   controls.update();
+  // every cube ends exactly in its place, even when frames come late (slow tablet, hidden tab)
   if (now < cubeAnimEnd + 30) {
-    for (let i = 0; i < cubes.count; i++) { const k = (now - appear[i]) / 380; if (k > -.01 && k < 1.05) setCubeMatrix(i, Math.max(0, Math.min(1, k))); }
-    cubes.instanceMatrix.needsUpdate = true;
-  }
+    for (let i = 0; i < cubes.count; i++) { const k = (now - appear[i]) / 380; if (k > -.01) setCubeMatrix(i, Math.max(0, Math.min(1, k))); }
+    cubes.instanceMatrix.needsUpdate = true; cubesSettled = false;
+  } else if (!cubesSettled) { for (let i = 0; i < cubes.count; i++) setCubeMatrix(i, 1); cubes.instanceMatrix.needsUpdate = true; cubesSettled = true; }
   if (waterTween) {
     const k = Math.min(1, (now - waterTween.s) / waterTween.d), e = waterTween.b > waterTween.a ? 1 - Math.pow(1 - k, 2) : k;
     waterLvl = waterTween.a + (waterTween.b - waterTween.a) * e; setWaterMesh(waterLvl);
