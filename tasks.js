@@ -1370,11 +1370,11 @@ T[520] = {
 
 // ---------------- 522: equations with a bracket: the part with x goes under a lid "?", is found, then the lid comes off ----------------
 function lids(K) {
-  const P = plan(K, 680, 420), X = {P}, cx = 340, fs = 30, LID = '#d77bff', ORG = '#ff9a3d';
+  const P = plan(K, 560, 330), X = {P}, cx = 280, fs = 40, LID = '#d77bff', ORG = '#ff9a3d';
   // a fixed frame: the board keeps one size whatever the rows hold, so the equation is not blown up and nothing jumps
-  P.el('rect', {x: 0, y: 10, width: 680, height: 350, fill: 'none'});
+  P.el('rect', {x: 0, y: 0, width: 560, height: 330, fill: 'none'});
   const parse = s => s.split(/(x)/).filter(Boolean).map(t => t === 'x' ? {x: 1} : t); // every x becomes an orange box
-  const rows = [0, 1, 2, 3].map(() => P.g()), RY = [50, 135, 220, 305];
+  const rows = [0, 1, 2, 3].map(() => P.g()), RY = [45, 125, 205, 285];
   const tw = e => { try { const w = e.getComputedTextLength(); if (w > 0) return w; } catch (er) {} return [...e.textContent].reduce((a, c) => a + (c === ' ' ? .27 : '():'.includes(c) ? .34 : .6) * fs, 0); };
   const txt = (g, x, y, t) => P.text(x, y, t, {'font-size': fs, 'text-anchor': 'start', style: 'white-space:pre'}, g);
   const xbox = (g, x, y) => { const w = fs * .95; P.el('rect', {x: x + 2, y: y - fs * .48, width: w - 4, height: fs * .96, rx: 7, fill: ORG, stroke: '#2a1a10', 'stroke-width': 2}, g); P.text(x + w / 2, y, 'x', {'font-size': fs * .8, style: 'fill:#2a1500'}, g); return w; };
