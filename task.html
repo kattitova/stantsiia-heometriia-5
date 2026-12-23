@@ -448,7 +448,7 @@ const formula = html => { $('formula').innerHTML = html || ''; if (stage.planLay
 // ---------- camera: the floor centre sits on the painted platform ----------
 const BG = Object.assign({w: 2048, h: 1152, cx: .5, cy: .79, r: .27}, T.bgFit || {}), R_WORLD = 13, POLAR = 1.35, TGT = V3(0, 0, 0);
 // a flat task (a field, a floor plan) starts straight from above, where nothing hides behind anything
-const VIEWS = {start: T.flat === 'top' ? [0, .22] : [T.startAz ?? -.5, T.startPolar ?? POLAR], front: [0, POLAR], side: [Math.PI / 2, POLAR], left: [-Math.PI / 2, POLAR], top: [0, .22]};
+const VIEWS = {start: T.flat === 'top' ? [0, .22] : [T.startAz ?? -.5, T.startPolar ?? POLAR], front: [0, POLAR], side: [Math.PI / 2, POLAR], left: [-Math.PI / 2, POLAR], top: [0, .14]};
 let camTween = null, camDist = 40, worldR = T.worldR || R_WORLD;
 function fitCamera() {
   const W = stage.clientWidth, H = stage.clientHeight, sc = Math.max(W / BG.w, H / BG.h);
@@ -469,12 +469,13 @@ function applyOffset() {
   const {W, H, px, py} = fitOff, d = camera.position.clone().sub(controls.target), pol = Math.acos(Math.max(-1, Math.min(1, d.y / Math.max(d.length(), 1e-6))));
   const f = Math.max(0, Math.min(1, (pol - .45) / (POLAR - .45))); lastF = f;
   const low = topFit ? .07 * H : 0; // an open net seen from above sits a little below the middle, away from the formula plate
-  camera.setViewOffset(W, H, -(px - W / 2), -((py - H / 2) * f + low * (1 - f)), W, H);
+  const left = topFit ? .07 * W : 0; // and a little to the left, clear of Bit
+  camera.setViewOffset(W, H, -(px - W / 2) + left * (1 - f), -((py - H / 2) * f + low * (1 - f)), W, H);
 }
 // a flat figure seen from above (a box net) can fill the stage: the top view comes closer and turns its long side along the stage's long side
 let topFit = null;
 function topView() {
-  const W = stage.clientWidth || 1, H = stage.clientHeight || 1, t = Math.tan(camera.fov * Math.PI / 360), m = 1.4, asp = W / H;
+  const W = stage.clientWidth || 1, H = stage.clientHeight || 1, t = Math.tan(camera.fov * Math.PI / 360), m = 1.85, asp = W / H;
   const need = (hx, hy) => m * Math.max(hy / t, hx / (t * asp)); // hx across the stage, hy up the stage
   const dz = need(topFit.x, topFit.z), dx = need(topFit.z, topFit.x); // az 0: z runs up the stage; az pi/2: z runs across
   if (topFit.az !== undefined) return {az: topFit.az, d: Math.min(camDist, topFit.az ? dx : dz)};
