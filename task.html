@@ -65,7 +65,7 @@ html{scrollbar-width:thin;scrollbar-color:#33508a transparent}
 .opt{min-height:58px;text-align:left;padding:8px 14px;border-radius:16px;border:3px solid var(--line);background:var(--panel2);box-shadow:0 5px 0 var(--lineD);font-weight:800;font-size:18px;cursor:pointer;display:flex;gap:12px;align-items:center}
 .opt .l{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--line)}
 .opt.bad{border-color:var(--red);opacity:.6}
-/* plan cards: the child numbers the actions in the order they will be done; the numbers are the step numbers of the bar above */
+/* plan cards: the child numbers the actions 1, 2, 3 in the order they will be done; with a plan the bar above numbers the same steps 1, 2, 3 and marks 'Розбираємось' with ? */
 .plan{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
 .plan .opt{font-size:16px;line-height:1.2;padding:6px 10px;gap:8px}
 .opt.pc .l{border-radius:50%;background:transparent;border:3px dashed var(--line);color:var(--ink)}
@@ -231,7 +231,7 @@ setTimeout(() => { const l = document.getElementById('ld'); if (l && !l.hidden &
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/geometries/RoundedBoxGeometry.js"></script>
-<script src="tasks.js?v=1798033183"></script>
+<script src="tasks.js?v=1798033251"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -557,7 +557,7 @@ function drawSteps() {
 
   $('steps').innerHTML = STEPS.map((t, i) => {
     const n = i + 1, done = n < st || (S.solved && n === STEPS.length), on = n === st && !S.solved;
-    return `<button class="${done ? 'done' : on ? 'cur' : ''}${view === n ? ' view' : ''}" data-s="${n}" ${done ? '' : 'disabled'} aria-label="Крок ${n}: ${t}${done ? ', пройдено' : ''}"><span class="n">${done ? '✓' : n}</span>${pl && n === 1 ? '' : `<span class="t">${t}</span>`}</button>`;
+    return `<button class="${done ? 'done' : on ? 'cur' : ''}${view === n ? ' view' : ''}" data-s="${n}" ${done ? '' : 'disabled'} aria-label="Крок ${n}: ${t}${done ? ', пройдено' : ''}"><span class="n">${done ? '✓' : PLAN ? (n === 1 ? '?' : n - 1) : n}</span>${pl && n === 1 ? '' : `<span class="t">${t}</span>`}</button>`;
   }).join('');
 }
 $('steps').onclick = e => { if (exMode) return; const b = e.target.closest('button[data-s]'); if (!b || b.disabled) return; const n = +b.dataset.s; view = n === stepOf(S.stage) && !S.solved ? null : n; hint = null; render(); };
@@ -651,7 +651,7 @@ function render() {
 function planHTML() {
   const ids = S.plOrd || (S.plOrd = shuffle(PLAN.map((c, i) => String(i)).concat(T.planExtra ? ['x'] : [])));
   return `<div class="plan" role="group" aria-label="План розв'язання">${ids.map(id => {
-    const c = id === 'x' ? T.planExtra : PLAN[+id], k = S.pl.indexOf(id), n = k < 0 ? '' : k + 2;
+    const c = id === 'x' ? T.planExtra : PLAN[+id], k = S.pl.indexOf(id), n = k < 0 ? '' : k + 1;
     return `<button class="opt pc${k < 0 ? '' : ' on'}${S.plBad === id ? ' bad' : ''}" data-pc="${id}" aria-pressed="${k >= 0}"><span class="l">${n}</span><span>${c.t}</span></button>`;
   }).join('')}</div>`;
 }
@@ -675,7 +675,7 @@ function checkPlan() {
   advance(same ? 'План готовий! Тепер рахуємо за ним, крок за кроком.' : 'План правильний! Деякі дії можна міняти місцями. Рахуватимемо по черзі, як на смужці кроків.');
 }
 function viewHTML(n) {
-  return `${who(`Крок ${n}: ${STEPS[n - 1]}. Це вже готово, тут можна лише подивитися.`)}<div class="work"><div class="sol">${(T.recap || {})[n] || ''}</div></div><div class="work"><button class="btn pri" id="backTo">${S.solved ? 'Повернутися до розв\'язання' : 'Повернутися до кроку ' + stepOf(S.stage)}</button></div>`;
+  return `${who(`${PLAN ? (n === 1 ? '' : `Дія ${n - 1}: `) : `Крок ${n}: `}${STEPS[n - 1]}. Це вже готово, тут можна лише подивитися.`)}<div class="work"><div class="sol">${(T.recap || {})[n] || ''}</div></div><div class="work"><button class="btn pri" id="backTo">${S.solved ? 'Повернутися до розв\'язання' : (PLAN ? 'Повернутися назад' : 'Повернутися до кроку ' + stepOf(S.stage))}</button></div>`;
 }
 function finalHTML() {
   return `${who(T.done)}<div class="work"><div class="sol">${T.solution}</div></div>
