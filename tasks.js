@@ -1982,7 +1982,7 @@ function wholeBar(K) {
   P.el('rect', {x: 0, y: 0, width: 680, height: 380, fill: 'none'}); // a fixed frame, so nothing jumps between stages
   X.title = P.pill(340, 36, '', '#d77bff', null, 34);
   const g = P.g();
-  const lab = (y, t) => P.text(x0, y, t, {'font-size': 20, 'text-anchor': 'start', style: 'fill:#9fb0cc'}, g);
+  const lab = (y, t) => P.text(x0 + 14, y, t, {'font-size': 20, 'text-anchor': 'start', style: 'fill:#9fb0cc'}, g);
   // s: {t, k: 'unk' | 'lid' | 'num'}; an unknown is orange like the containers x, a covered bracket is the purple lid
   const seg = (x, y, w, s) => {
     const col = s.k === 'unk' ? ORG : s.k === 'lid' ? LID : KN;
@@ -1998,7 +1998,7 @@ function wholeBar(K) {
     let ws = parts.map(p => W * p.v / sum); const lo = ws.map(w => w < MIN); // keep each part wide enough for its text
     if (lo.some(Boolean)) { const fix = lo.filter(Boolean).length * MIN, rest = ws.filter((w, i) => !lo[i]).reduce((a, w) => a + w, 0); ws = ws.map((w, i) => lo[i] ? MIN : w * (W - fix) / rest); }
     let x = x0; parts.forEach((p, i) => { seg(x, 236, ws[i], p); x += ws[i]; });
-    for (const xx of [x0, x0 + W]) P.el('line', {x1: xx, y1: 182, x2: xx, y2: 232, stroke: '#c9d3df', 'stroke-width': 3, 'stroke-dasharray': '6 6'}, g);
+    for (const xx of [x0, x0 + W]) P.el('line', {x1: xx, y1: 182, x2: xx, y2: 234, stroke: '#c9d3df', 'stroke-width': 3, 'stroke-dasharray': '6 6'}, g);
   };
   return X;
 }
