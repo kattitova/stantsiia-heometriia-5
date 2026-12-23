@@ -2434,25 +2434,25 @@ function gridBoard(K, C, R, sz) {
 const NEU = '#2f4a73', CUR = '#ff9a3d', DONE = '#5be37f', HALF = '#ffc531';
 // cells of the figures of Рис. 157 and 158, as [column, row] inside each figure
 const F157 = [
-  {dx: 1, c: [[0, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2]], w: 3},
-  {dx: 6, c: [[0, 0], [1, 0], [2, 0], [3, 0], [0, 1], [3, 1]], w: 4},
-  {dx: 12, c: [[0, 0], [0, 1], [1, 1], [2, 1], [3, 1], [3, 2]], w: 4},
-  {dx: 18, c: [[1, 0], [3, 0], [0, 1], [1, 1], [2, 1], [3, 1], [4, 1]], w: 5}];
+  {dx: 1, dy: 1, h: 3, c: [[0, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2]], w: 3},
+  {dx: 6, dy: 1, h: 2, c: [[0, 0], [1, 0], [2, 0], [3, 0], [0, 1], [3, 1]], w: 4},
+  {dx: 1, dy: 6, h: 3, c: [[0, 0], [0, 1], [1, 1], [2, 1], [3, 1], [3, 2]], w: 4},
+  {dx: 6, dy: 6, h: 2, c: [[1, 0], [3, 0], [0, 1], [1, 1], [2, 1], [3, 1], [4, 1]], w: 5}];
 T[598] = Object.assign({}, M5, {
   cond: 'На рисунку 157 укажіть номери фігур, які мають рівні площі. Чи є ці фігури рівними?',
   steps: ['Розбираємось', 'Площі', 'Рівні площі', 'Рівні фігури'],
   build(K) {
-    const X = gridBoard(K, 24, 5, 26);
+    const X = gridBoard(K, 12, 10, 30);
     // i: stage; the area under each figure appears once it is counted; at the end figure 2 is laid over figure 3 to show they do not match
     X.scene = i => {
       X.clear();
       F157.forEach((f, k) => {
         const hot = i >= 2 && (k === 1 || k === 2);
-        f.c.forEach(([c, r], j) => X.cell(f.dx + c, 1 + r, i >= 2 ? (hot ? CUR : NEU) : i === 1 ? '#8fd3ff' : NEU, i >= 2 ? j + 1 : 0));
-        X.tag(f.dx + f.w / 2, .5, 'фігура ' + (k + 1), '#c9d3df', 17);
-        if (i >= 2) X.tag(f.dx + f.w / 2, 4.5, f.c.length + ' клітинок', hot ? CUR : '#c9d3df', 17);
+        f.c.forEach(([c, r], j) => X.cell(f.dx + c, f.dy + r, i >= 2 ? (hot ? CUR : NEU) : i === 1 ? '#8fd3ff' : NEU, i >= 2 ? j + 1 : 0));
+        X.tag(f.dx + f.w / 2, f.dy - .5, 'фігура ' + (k + 1), '#c9d3df', 17);
+        if (i >= 2) X.tag(f.dx + f.w / 2, f.dy + f.h + .5, f.c.length + ' клітинок', hot ? CUR : '#c9d3df', 17);
       });
-      if (i >= 4) X.poly([[12, 1], [16, 1], [16, 3], [15, 3], [15, 2], [13, 2], [13, 3], [12, 3]], {fill: 'none', stroke: '#ff6b6b', 'stroke-width': 5, 'stroke-dasharray': '10 7'});
+      if (i >= 4) X.poly([[1, 6], [5, 6], [5, 8], [4, 8], [4, 7], [2, 7], [2, 8], [1, 8]], {fill: 'none', stroke: '#ff6b6b', 'stroke-width': 5, 'stroke-dasharray': '10 7'});
     };
     return X;
   },
@@ -2487,23 +2487,23 @@ T[598] = Object.assign({}, M5, {
 T[598].flow.forEach((st, i) => { st.enter = (K, X) => T[598].state(K, X, i); });
 
 const F158 = [
-  {dx: 1, n: 'а', c: [[0, 0], [0, 1], [0, 2], [1, 1], [2, 1], [3, 0], [3, 1], [3, 2]], w: 4},
-  {dx: 6, n: 'б', c: [[0, 0], [0, 1], [1, 1], [2, 1], [2, 2], [2, 3], [3, 3]], w: 4},
-  {dx: 11, n: 'в', c: [[0, 0], [0, 1], [1, 1], [0, 2], [1, 2], [2, 2], [0, 3], [1, 3], [2, 3], [3, 3]], w: 4},
-  {dx: 16, n: 'г', c: [[0, 0], [1, 0], [2, 0], [0, 1], [2, 1], [3, 1], [0, 2], [3, 2], [4, 2]], w: 5}];
+  {dx: 1, dy: 1, h: 3, n: 'а', c: [[0, 0], [0, 1], [0, 2], [1, 1], [2, 1], [3, 0], [3, 1], [3, 2]], w: 4},
+  {dx: 7, dy: 1, h: 4, n: 'б', c: [[0, 0], [0, 1], [1, 1], [2, 1], [2, 2], [2, 3], [3, 3]], w: 4},
+  {dx: 1, dy: 7, h: 4, n: 'в', c: [[0, 0], [0, 1], [1, 1], [0, 2], [1, 2], [2, 2], [0, 3], [1, 3], [2, 3], [3, 3]], w: 4},
+  {dx: 7, dy: 7, h: 3, n: 'г', c: [[0, 0], [1, 0], [2, 0], [0, 1], [2, 1], [3, 1], [0, 2], [3, 2], [4, 2]], w: 5}];
 T[599] = Object.assign({}, M5, {
   cond: 'Вважаючи, що довжина сторони клітинки дорівнює 1 см, знайдіть площі фігур, зображених на рисунку 158.',
   steps: ['Розбираємось', 'Фігура а', 'Фігури б і в', 'Фігура г'],
   build(K) {
-    const X = gridBoard(K, 22, 6, 27);
+    const X = gridBoard(K, 13, 12, 30);
     // the figure being counted is orange; counted ones are green with numbers and their area under them
     X.scene = i => {
       X.clear();
       F158.forEach((f, k) => {
         const done = i > k + 1, cur = i === k + 1;
-        f.c.forEach(([c, r], j) => X.cell(f.dx + c, 1 + r, done ? DONE : cur ? CUR : NEU, done ? j + 1 : 0));
-        X.tag(f.dx + f.w / 2, .5, f.n, '#c9d3df', 18);
-        if (done) X.tag(f.dx + f.w / 2, 5.5, f.c.length + ' см²', DONE, 18);
+        f.c.forEach(([c, r], j) => X.cell(f.dx + c, f.dy + r, done ? DONE : cur ? CUR : NEU, done ? j + 1 : 0));
+        X.tag(f.dx + f.w / 2, f.dy - .5, f.n, '#c9d3df', 18);
+        if (done) X.tag(f.dx + f.w / 2, f.dy + f.h + .5, f.c.length + ' см²', DONE, 18);
       });
     };
     return X;
@@ -2538,18 +2538,18 @@ T[599].flow.forEach((st, i) => { st.enter = (K, X) => T[599].state(K, X, i); });
 // Рис. 161: polygons; full cells and half cells (triangles) for counting, in cell units inside each figure
 const tri = (c, r, k) => [[[c, r], [c + 1, r], [c + 1, r + 1]], [[c, r], [c, r + 1], [c + 1, r + 1]], [[c, r + 1], [c + 1, r], [c + 1, r + 1]], [[c, r], [c + 1, r], [c, r + 1]]][k];
 const F161 = [
-  {dx: 1, n: 'а', w: 3, p: [[0, 0], [0, 3], [3, 3]], full: [[0, 1], [0, 2], [1, 2]], half: [tri(0, 0, 1), tri(1, 1, 1), tri(2, 2, 1)]},
-  {dx: 5, n: 'б', w: 3, p: [[0, 0], [3, 0], [2, 1], [2, 2], [3, 3], [0, 3], [1, 2], [1, 1]], full: [[1, 0], [1, 1], [1, 2]],
+  {dx: 1, dy: 1, n: 'а', w: 3, p: [[0, 0], [0, 3], [3, 3]], full: [[0, 1], [0, 2], [1, 2]], half: [tri(0, 0, 1), tri(1, 1, 1), tri(2, 2, 1)]},
+  {dx: 6, dy: 1, n: 'б', w: 3, p: [[0, 0], [3, 0], [2, 1], [2, 2], [3, 3], [0, 3], [1, 2], [1, 1]], full: [[1, 0], [1, 1], [1, 2]],
     half: [[[0, 0], [1, 0], [1, 1]], [[2, 0], [3, 0], [2, 1]], [[1, 2], [1, 3], [0, 3]], [[2, 2], [3, 3], [2, 3]]]},
-  {dx: 9, n: 'в', w: 5, p: [[1, 0], [4, 0], [5, 1], [5, 2], [4, 3], [3, 2], [2, 2], [1, 3], [0, 2], [0, 1]], full: [[1, 0], [2, 0], [3, 0], [0, 1], [1, 1], [2, 1], [3, 1], [4, 1]],
+  {dx: 1, dy: 6, n: 'в', w: 5, p: [[1, 0], [4, 0], [5, 1], [5, 2], [4, 3], [3, 2], [2, 2], [1, 3], [0, 2], [0, 1]], full: [[1, 0], [2, 0], [3, 0], [0, 1], [1, 1], [2, 1], [3, 1], [4, 1]],
     half: [[[1, 0], [1, 1], [0, 1]], [[4, 0], [5, 1], [4, 1]], [[0, 2], [1, 2], [1, 3]], [[1, 2], [2, 2], [1, 3]], [[3, 2], [4, 2], [4, 3]], [[4, 2], [5, 2], [4, 3]]]},
-  {dx: 16, n: 'г', w: 6, p: [[0, 0], [3, 1], [6, 0], [6, 3], [3, 2], [0, 3]]}];
+  {dx: 8, dy: 6, n: 'г', w: 6, p: [[0, 0], [3, 1], [6, 0], [6, 3], [3, 2], [0, 3]]}];
 T[622] = Object.assign({}, M5, {
   cond: 'Вважаючи, що довжина сторони клітинки дорівнює 1 см, знайдіть площі фігур, зображених на рисунку 161.',
   steps: ['Розбираємось', 'Фігура а', 'Фігури б і в', 'Фігура г'],
   build(K) {
-    const X = gridBoard(K, 23, 5, 26);
-    const sh = (f, pts) => pts.map(([x, y]) => [f.dx + x, 1 + y]);
+    const X = gridBoard(K, 15, 10, 30);
+    const sh = (f, pts) => pts.map(([x, y]) => [f.dx + x, f.dy + y]);
     // cur: which figure is worked on; mode: 'count' colours full cells green and halves yellow, 'cut' shows the rectangle around г and its two triangles
     X.scene = (cur, mode, found) => {
       X.clear();
@@ -2565,8 +2565,8 @@ T[622] = Object.assign({}, M5, {
           X.poly(sh(f, [[0, 3], [3, 2], [6, 3]]), {fill: 'rgba(255,107,107,.55)', stroke: '#ff6b6b', 'stroke-width': 2});
         }
         X.poly(sh(f, f.p), {fill: 'none', stroke: k === cur ? CUR : '#c9d3df', 'stroke-width': 4});
-        X.tag(f.dx + f.w / 2, .5, f.n, '#c9d3df', 18);
-        if (found && found[k]) X.tag(f.dx + f.w / 2, 4.5, found[k], DONE, 17);
+        X.tag(f.dx + f.w / 2, f.dy - .5, f.n, '#c9d3df', 18);
+        if (found && found[k]) X.tag(f.dx + f.w / 2, f.dy + 3.5, found[k], DONE, 17);
       });
     };
     return X;
