@@ -1979,7 +1979,7 @@ for (const [m, list] of Object.entries(ROOMS)) for (const n of list) if (T[n]) {
 const M9 = {mod: 9, modName: 'Енергоблок', plan: true, bg: 'bg-m7.webp'};
 function wholeBar(K) {
   const P = plan(K, 680, 380), X = {P}, x0 = 60, W = 560, ORG = '#ff9a3d', LID = '#d77bff', KN = '#5cc0f5';
-  P.el('rect', {x: 0, y: 0, width: 680, height: 380, fill: 'none'}); // a fixed frame, so nothing jumps between stages
+  P.el('rect', {x: 0, y: 0, width: 680, height: 318, fill: 'none'}); // a fixed frame, so nothing jumps between stages
   X.title = P.pill(340, 36, '', '#d77bff', null, 34);
   const g = P.g();
   const lab = (y, t) => P.text(x0 + 14, y, t, {'font-size': 20, 'text-anchor': 'start', style: 'fill:#9fb0cc'}, g);
