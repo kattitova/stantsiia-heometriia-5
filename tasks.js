@@ -1648,7 +1648,7 @@ T[465] = Object.assign({}, M10, {
 
 // area(K): k rows of shelves; each part of the bracket is a block of the rectangle; area = k · part. A part with minus is a crossed block cut from the end
 function area(K) {
-  const P = plan(K, 680, 400), X = {P}, cx = 340, top = 100, HT = 170;
+  const P = plan(K, 680, 400), X = {P}, cx = 340, top = 132, HT = 170;
   X.title = P.pill(cx, 30, '', '#e0a46a', null, 32);
   const g = P.g(); X.g = g;
   // parts: [{t: 'a', w: 240, col}, {t: '2', w: 90, minus}], k: the multiplier on the left; ins: what is written inside each part once found
@@ -1675,6 +1675,7 @@ function area(K) {
   };
   return X;
 }
+const V = (t, c) => `<span class="v" style="--c:${c}">${t}</span>`, VK = t => V(t, '#e0a8ff'), VA = t => V(t, '#ff9a3d'), VB = t => V(t, '#ffc531'), VM = t => V(t, '#ff8a8a');
 T[459] = Object.assign({}, M10, {
   cond: 'Розкрийте дужки: 1) 4(a + 2); 2) 3(m − 5); 3) (p − q) · 9; 4) 12(a + b); 5) 5(2m − 1); 6) (3c + 5d) · 14.',
   steps: ['Розбираємось', 'Сума', 'Різниця', 'Складніші'],
@@ -1694,27 +1695,27 @@ T[459] = Object.assign({}, M10, {
   },
   state(K, X, i) { X.scene(i, i >= 7); K.formula(F('k(a + b) = ka + kb', 'k(a − b) = ka − kb')); },
   flow: [
-    {step: 1, kind: 'choice', say: 'Привіт! Тут 4 полиці, на кожній a контейнерів і ще 2. Скільки всього? Як розкрити 4(a + 2)?', opts: [
+    {step: 1, kind: 'choice', say: `Привіт! Тут ${VK('4')} полиці, на кожній ${VA('a')} контейнерів і ще ${VB('2')}. Скільки всього? Як розкрити 4(a + 2)?`, opts: [
       {t: '4a + 8 - множимо на 4 і a, і 2.', ok: true},
       {t: '4a + 2 - множимо лише a.', h: 'На кожній з 4 полиць є і a, і ще 2. Тож 2 теж множимо на 4: 4 · 2 = 8.'},
       {t: '6a - додаємо 4 і 2.', h: 'a і 2 - різні речі: a - контейнери, 2 - число. Множимо 4 на кожну частину: 4a + 8.'}],
       ok(K, X) { X.scene(0, true); }},
-    {step: 2, kind: 'input', say: 'Помнож 4 на кожну частину дужки.', enter(K, X) { T[459].state(K, X, 1); }, okDelay: 800,
+    {step: 2, kind: 'input', say: `Помнож ${VK('4')} на кожну частину дужки: на ${VA('a')} і на ${VB('2')}.`, enter(K, X) { T[459].state(K, X, 1); }, okDelay: 800,
       fields: [{pre: '4 {·} a =', post: 'a', want: 4, hint: '4 полиці по a - це 4a.', signHints: {'+': '4 полиці по a - множимо.', '−': '4 полиці по a - множимо.', ':': '4 полиці по a - множимо.'}}, {pre: '4 {·} 2 =', want: 8, hints: {6: 'Ти додав. 4 полиці по 2 - множимо.', 2: 'Ти відняв. 4 полиці по 2 - множимо.'}, hint: '4 · 2 = ?'}],
       ok(K, X) { X.scene(1, true); }},
-    {step: 2, kind: 'input', say: '12(a + b): помнож 12 і на a, і на b.', enter(K, X) { T[459].state(K, X, 2); }, okDelay: 800,
+    {step: 2, kind: 'input', say: `12(a + b): помнож ${VK('12')} і на ${VA('a')}, і на ${VB('b')}.`, enter(K, X) { T[459].state(K, X, 2); }, okDelay: 800,
       fields: [{pre: '12 {·} a =', post: 'a', want: 12, hint: '12 полиць по a - це 12a.', signHints: {'+': 'Множимо 12 на a.', '−': 'Множимо 12 на a.', ':': 'Множимо 12 на a.'}}, {pre: '12 {·} b =', post: 'b', want: 12, hint: '12 полиць по b - це 12b.', signHints: {'+': 'Множимо 12 на b.', '−': 'Множимо 12 на b.', ':': 'Множимо 12 на b.'}}],
       ok(K, X) { X.scene(2, true); }},
-    {step: 3, kind: 'input', say: '3(m − 5): на кожній з 3 полиць m, але 5 забрали. Помнож 3 на обидві частини.', enter(K, X) { T[459].state(K, X, 3); }, okDelay: 800,
+    {step: 3, kind: 'input', say: `3(m − 5): на кожній з ${VK('3')} полиць ${VA('m')}, але ${VM('5')} забрали. Помнож 3 на обидві частини.`, enter(K, X) { T[459].state(K, X, 3); }, okDelay: 800,
       fields: [{pre: '3 {·} m =', post: 'm', want: 3, hint: '3 полиці по m - це 3m.', signHints: {'+': 'Множимо 3 на m.', '−': 'Множимо 3 на m.', ':': 'Множимо 3 на m.'}}, {pre: '3 {·} 5 =', want: 15, hints: {8: 'Ти додав. З кожної з 3 полиць забрали по 5 - множимо.', 2: 'Ти відняв. З кожної з 3 полиць забрали по 5 - множимо.'}, hint: '3 · 5 = ?'}],
       ok(K, X) { X.scene(3, true); }},
-    {step: 3, kind: 'input', say: '(p − q) · 9: дужка може стояти й першою. Помнож 9 на p і на q.', enter(K, X) { T[459].state(K, X, 4); }, okDelay: 800,
+    {step: 3, kind: 'input', say: `(p − q) · 9: дужка може стояти й першою. Помнож ${VK('9')} на ${VA('p')} і на ${VM('q')}.`, enter(K, X) { T[459].state(K, X, 4); }, okDelay: 800,
       fields: [{pre: '9 {·} p =', post: 'p', want: 9, hint: '9 полиць по p - це 9p.', signHints: {'+': 'Множимо 9 на p.', '−': 'Множимо 9 на p.', ':': 'Множимо 9 на p.'}}, {pre: '9 {·} q =', post: 'q', want: 9, hint: '9 полиць по q - це 9q.', signHints: {'+': 'Множимо 9 на q.', '−': 'Множимо 9 на q.', ':': 'Множимо 9 на q.'}}],
       ok(K, X) { X.scene(4, true); }},
-    {step: 4, kind: 'input', say: '5(2m − 1): на полиці 2m, тож 5 · 2m = 10m.', enter(K, X) { T[459].state(K, X, 5); }, okDelay: 800,
+    {step: 4, kind: 'input', say: `5(2m − 1): на кожній з ${VK('5')} полиць ${VA('2m')}, а ${VM('1')} забрали. 5 · 2m = 10m.`, enter(K, X) { T[459].state(K, X, 5); }, okDelay: 800,
       fields: [{pre: '5 {·} 2m =', post: 'm', want: 10, signHints: {'+': '5 полиць по 2m - множимо.', '−': '5 полиць по 2m - множимо.', ':': '5 полиць по 2m - множимо.'}, hints: {7: 'Ти додав 5 + 2. 5 полиць по 2m - множимо: 5 · 2 = 10.', 2: '5 · 2m - це не 2m. 5 полиць по 2m: 5 · 2 = 10.'}, hint: '5 · 2 = 10, тож 5 · 2m = 10m.'}, {pre: '5 {·} 1 =', want: 5, hints: {6: 'Ти додав. 5 полиць по 1 - множимо.', 4: 'Ти відняв. 5 полиць по 1 - множимо.'}, hint: '5 · 1 = ?'}],
       ok(K, X) { X.scene(5, true); }},
-    {step: 4, kind: 'input', say: '(3c + 5d) · 14: помнож 14 на 3c і на 5d.', enter(K, X) { T[459].state(K, X, 6); }, okDelay: 800,
+    {step: 4, kind: 'input', say: `(3c + 5d) · 14: помнож ${VK('14')} на ${VA('3c')} і на ${VB('5d')}.`, enter(K, X) { T[459].state(K, X, 6); }, okDelay: 800,
       fields: [{pre: '14 {·} 3c =', post: 'c', want: 42, signHints: {'+': 'Множимо 14 на 3c.', '−': 'Множимо 14 на 3c.', ':': 'Множимо 14 на 3c.'}, hints: {17: 'Ти додав. 14 · 3 = 42.'}, hint: '14 · 3 = 42, тож 14 · 3c = 42c.'}, {pre: '14 {·} 5d =', post: 'd', want: 70, signHints: {'+': 'Множимо 14 на 5d.', '−': 'Множимо 14 на 5d.', ':': 'Множимо 14 на 5d.'}, hints: {19: 'Ти додав. 14 · 5 = 70.'}, hint: '14 · 5 = 70.'}],
       ok(K, X) { X.scene(6, true); }}
   ],

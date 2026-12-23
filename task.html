@@ -197,6 +197,8 @@ html{scrollbar-width:thin;scrollbar-color:#33508a transparent}
 .qa{display:inline-grid;place-items:center;min-width:44px;height:44px;color:var(--gold);font-weight:900;font-size:24px}
 .ph{display:flex;gap:8px;width:100%;font-size:15px;font-weight:800}.ph span{padding:4px 10px;border-radius:10px;border:2px solid var(--line);color:var(--mute)}.ph .on{border-color:var(--gold);color:#fff}.ph .ok{border-color:#5be37f;color:#5be37f}
 .signs{display:flex;align-items:center;gap:6px;width:100%}.signs .key{color:var(--gold)}.signs .lb{font-weight:800;margin-right:4px}
+.v{display:inline-block;padding:0 7px;margin:0 1px;border-radius:7px;background:var(--c,#c9d3df);color:#141a2e;font-family:Nunito,system-ui,sans-serif;font-weight:900;line-height:1.3}
+.fields.ops{display:flex;flex-wrap:wrap;gap:10px 28px}.fields.ops .fld{flex-wrap:nowrap}.fields.ops .fld .nm{min-width:0;width:auto}
 .cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
 </style>
 </head>
@@ -231,7 +233,7 @@ setTimeout(() => { const l = document.getElementById('ld'); if (l && !l.hidden &
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/geometries/RoundedBoxGeometry.js"></script>
-<script src="tasks.js?v=1798049572"></script>
+<script src="tasks.js?v=1798050429"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -648,7 +650,7 @@ function render() {
     const box = f => sp && !S.okf[f.id] ? '<span class="qa">?</span>' : inp(f);
     work = (two ? `<div class="ph"><span class="${sp ? 'on' : 'ok'}">1. Розстав дії</span><span class="${sp ? '' : 'on'}">2. Порахуй</span></div>` : '') +
       (fs.length === 1 ? `<span class="fld${st.big ? ' disp' : ''}"${st.big ? ' style="font-size:24px"' : ''}><span class="pre">${preHTML(fs[0])}</span> ${box(fs[0])} ${val(fs[0].post) || ''}</span>`
-      : `<div class="fields">${fs.map(f => `<div class="fld"><span class="nm">${preHTML(f)}</span>${box(f)} ${val(f.post) || ''}</div>`).join('')}</div>`);
+      : `<div class="fields${fs.some(f => /\{.\}/.test(f.pre || '')) ? ' ops' : ''}">${fs.map(f => `<div class="fld"><span class="nm">${preHTML(f)}</span>${box(f)} ${val(f.post) || ''}</div>`).join('')}</div>`);
     work += `${keypad()}<button class="btn pri" id="check">${sp ? 'Перевірити дії' : st.checkText || 'Перевірити'}</button>`;
   } else if (st.kind === 'next') {
     work = `<button class="btn pri" id="next">${st.btn || 'Далі'}</button>`;
