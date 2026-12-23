@@ -2426,7 +2426,7 @@ function gridBoard(K, C, R, sz) {
   X.clear = () => { while (g.firstChild) g.removeChild(g.firstChild); };
   X.px = (x, y) => [ox + x * sz, oy + y * sz];
   // a filled cell; num writes its number in it
-  X.cell = (c, r, fill, num) => { const [x, y] = X.px(c, r); P.el('rect', {x, y, width: sz, height: sz, fill, stroke: '#0a1020', 'stroke-width': 2.5}, g); if (num) P.text(x + sz / 2, y + sz / 2, String(num), {'font-size': sz * .5, style: 'fill:#13203a'}, g); };
+  X.cell = (c, r, fill, num) => { const [x, y] = X.px(c, r); P.el('rect', {x, y, width: sz, height: sz, fill, stroke: '#0a1020', 'stroke-width': 2.5}, g); if (num) P.text(x + sz / 2, y + sz / 2, String(num), {'font-size': sz * .5, style: fill === '#2f4a73' ? 'fill:#e6edf7' : 'fill:#13203a'}, g); };
   X.poly = (pts, a) => P.el('polygon', Object.assign({points: pts.map(([x, y]) => X.px(x, y).join(',')).join(' '), 'stroke-linejoin': 'round'}, a), g);
   X.tag = (x, y, t, col, fs = 20) => P.pill(...X.px(x, y), t, col, g, fs);
   return X;
