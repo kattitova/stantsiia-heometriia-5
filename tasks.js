@@ -2622,8 +2622,8 @@ T[614] = Object.assign({}, M5, {
   cond: 'Обчисліть периметр і площу многокутника, зображеного на рисунку 160 (розміри дано в сантиметрах).',
   steps: ['Розбираємось', 'Рамка', 'Периметр', 'Площа'],
   build(K) {
-    const P = plan(K, 680, 430), X = {P}, k = 14, x0 = 130, y0 = 92, A = '#8fd3ff';
-    P.el('rect', {x: 0, y: 0, width: 680, height: 430, fill: 'none'});
+    const P = plan(K, 680, 470), X = {P}, k = 14, x0 = 130, y0 = 128, A = '#8fd3ff';
+    P.el('rect', {x: 0, y: 0, width: 680, height: 470, fill: 'none'});
     X.title = P.pill(340, 30, '', '#d77bff', null, 30);
     const px = (x, y) => [x0 + x * k, y0 + y * k], pts = [[0, 0], [12, 0], [12, 4], [18, 4], [18, 0], [30, 0], [30, 18], [0, 18]];
     X.fill = P.el('polygon', {points: pts.map(q => px(...q).join(',')).join(' '), fill: '#1e3a5f', stroke: 'none'});
