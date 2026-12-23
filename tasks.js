@@ -648,7 +648,7 @@ T[630] = {
   steps: ['Розбираємось', 'Ряди', 'Усього', 'Відповідь'],
   build(K) {
     // wall 450 × 300 cm drawn at 0.8 px per cm: one tile (15 cm) is 12 px; rows are laid from the floor up
-    const P = plan(K, 660, 560), X = {P}, x0 = 150, y0 = 50, s = 12, A = '#ffc531', Cc = '#5be37f';
+    const P = plan(K, 680, 515), X = {P}, x0 = 150, y0 = 50, s = 12, A = '#ffc531', Cc = '#5be37f';
     X.lT = P.pill(330, 22, 'плитка - квадрат 15 см × 15 см', '#8fd3ff', null, 22);
     P.el('rect', {x: x0, y: y0, width: 360, height: 240, fill: '#cfd8e6', stroke: '#5d6b80', 'stroke-width': 4});
     X.tiles = []; const tg = P.g();
@@ -661,15 +661,14 @@ T[630] = {
     X.crates = P.g();
     for (let k = 0; k < 15; k++) { const x = 30 + k * 40; P.el('rect', {x, y: 378, width: 34, height: 34, rx: 6, fill: '#c8915a', stroke: '#5a3a1a', 'stroke-width': 2}, X.crates); P.text(x + 17, 395, '40', {'font-size': 18, style: 'fill:#2a1500'}, X.crates); }
     X.lBox = P.pill(330, 445, '15 ящиків по 40 плиток', '#e9c46a', null, 22);
-    X.lHave = P.pill(330, 492, 'є 15 · 40 = 600 плиток', '#e9c46a', null, 22);
-    X.lNeed = P.pill(330, 535, 'треба 600 = є 600: вистачить', '#5be37f', null, 22);
+    X.lNeed = P.pill(330, 488, 'треба 600 = є 600: вистачить', '#5be37f', null, 22);
     X.set = (n, dly) => X.tiles.forEach((t, i) => { if (i >= n) { t.style.display = 'none'; return; } if (!dly || t.style.display !== 'none') { t.style.display = ''; return; }
       K.later(dly * (n > 30 ? Math.floor(i / 30) : i), () => { t.style.display = ''; }); });
     return X;
   },
   state(K, X, i) {
     const P = X.P;
-    X.set(i === 2 ? 30 : i >= 3 ? 600 : 0); P.show(X.lRow, i === 2); P.show(X.lRows, i >= 3); P.show(X.lHave, i >= 5); P.show(X.lNeed, i >= 6);
+    X.set(i === 2 ? 30 : i >= 3 ? 600 : 0); P.show(X.lRow, i === 2); P.show(X.lRows, i >= 3); X.lBox.set(i >= 5 ? 'є 15 · 40 = 600 плиток' : '15 ящиків по 40 плиток'); P.show(X.lNeed, i >= 6);
     K.formula(F('Плитка: 15 см × 15 см', i >= 2 && '=У ряду: 450 : 15 = 30', i >= 3 && '=Рядів: 300 : 15 = 20', i >= 4 && '=Треба: 30 · 20 = 600', i >= 5 && '=Є: 15 · 40 = 600'));
   },
   flow: [
@@ -687,7 +686,7 @@ T[630] = {
       fields: [{pre: '30 {·} 20 =', post: 'плиток', want: 600, hints: {50: 'Ти додав 30 + 20. 20 рядів по 30 плиток - це множення.', 60: 'Перевір нулі: 30 · 20 = 3 · 2 · 100.'}, hint: '3 · 2 = 6, а тепер допиши два нулі.'}]},
     {step: 4, kind: 'input', big: true, say: 'У 15 ящиках по 40 плиток. Скільки плиток у всіх ящиках?',
       fields: [{pre: '15 {·} 40 =', post: 'плиток', want: 600, hints: {55: 'Ти додав. 15 ящиків по 40 плиток - це множення.'}, hint: '15 · 4 = 60. А 15 · 40 у 10 разів більше.'}],
-      ok(K, X) { X.P.show(X.lHave); K.formula(F('Плитка: 15 см × 15 см', '=У ряду: 450 : 15 = 30', '=Рядів: 300 : 15 = 20', '=Треба: 30 · 20 = 600', '=Є: 15 · 40 = 600')); }},
+      ok(K, X) { X.lBox.set('є 15 · 40 = 600 плиток'); K.formula(F('Плитка: 15 см × 15 см', '=У ряду: 450 : 15 = 30', '=Рядів: 300 : 15 = 20', '=Треба: 30 · 20 = 600', '=Є: 15 · 40 = 600')); }},
     {step: 4, kind: 'choice', say: 'Треба 600 плиток, у ящиках теж 600. Чи вистачить кахлю?', ok(K, X) { X.P.show(X.lNeed); },
       opts: [{t: 'Вистачить: плиток рівно стільки, скільки треба.', ok: true}, {t: 'Не вистачить.', h: 'Треба 600 плиток, і в ящиках 600. Порівняй ці числа.'}, {t: 'Вистачить, і ще залишиться 5 ящиків.', h: 'Усі 600 плиток підуть на стіну, зайвих не буде.'}]}
   ],
