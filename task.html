@@ -498,7 +498,8 @@ function frame(now) {
   if (camTween) {
     const k = Math.min(1, (now - camTween.s) / camTween.d), e = ease(k);
     camera.position.lerpVectors(camTween.p0, camTween.p1, e); controls.target.lerpVectors(camTween.t0, camTween.t1, e);
-    if (camTween.keep) camera.position.sub(controls.target).setLength(camDist).add(controls.target);
+    // the camera swings round at a steady distance that changes smoothly from where it was to where the view needs it
+    if (camTween.keep) { const d0 = camTween.p0.distanceTo(camTween.t0), d1 = camTween.p1.distanceTo(camTween.t1); camera.position.sub(controls.target).setLength(d0 + (d1 - d0) * e).add(controls.target); }
     if (k >= 1) camTween = null;
   }
   controls.update(); applyOffset();
