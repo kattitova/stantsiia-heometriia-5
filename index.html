@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Станція «Геометрія-5»</title>
+<meta name="claude:search" content="Стартова сторінка навчальної гри з математики для 5 класу: намальована карта космічної станції з одинадцятьма модулями - рівняння з x, подібні доданки, паралелепіпед, куб, піраміда, розгортки, площа поверхні й об'єм. Торкнися модуля на карті, щоб відкрити його задачі; задачі розв'язуються в 3D. Яскрава мультяшна графіка з контурами, зірки, звання і нашивки.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c1426;--space:#15122f;--deck:#121d35;--panel:#17264a;--panel2:#1f3260;--line:#33508a;--lineD:#0a1224;--ink:#f1f6ff;--mute:#b4c3e0;--gold:#ffc531;--goldD:#c47f00;--cyan:#38d6ff;--grn:#5be37f;--grnD:#22914a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+html{scrollbar-width:thin;scrollbar-color:#33508a transparent}
+*{scrollbar-width:thin;scrollbar-color:#33508a transparent}
+::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#33508a;border-radius:6px}
+.box .ex.patchHead{margin-top:14px;padding-top:14px;border-top:2px solid var(--line)}
+body{margin:0;background:var(--bg);color:var(--ink);font:700 18px/1.4 Nunito,system-ui,sans-serif;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr);-webkit-tap-highlight-color:transparent}
+.disp{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;letter-spacing:.3px}
+button{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:10px;padding:8px 16px;background:var(--deck);border-bottom:3px solid var(--line)}
+header h1{font-size:26px;margin:0;white-space:nowrap}
+header .sp{flex:1}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 14px;border-radius:14px;background:var(--panel);border:3px solid var(--line);white-space:nowrap;font-size:18px}
+.chip svg{width:26px;height:26px}
+.btn{min-height:54px;padding:0 18px;border-radius:16px;border:3px solid var(--line);background:var(--panel2);box-shadow:0 5px 0 var(--lineD);font-weight:800;font-size:18px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--lineD)}
+.btn.pri{background:var(--gold);border-color:var(--goldD);color:#2a1d00;box-shadow:0 5px 0 var(--goldD)}
+.btn.ico{width:54px;padding:0}
+.btn svg{width:26px;height:26px}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+/* map */
+.stage{position:relative;overflow:hidden;background:var(--space);cursor:grab}
+.stage .map,.stage .lbl{touch-action:none}
+.stage.drag{cursor:grabbing}
+.stage.drag .map{transition:none}
+.dragtip{position:absolute;left:12px;bottom:12px;padding:6px 12px;border-radius:10px;background:rgba(8,14,30,.85);border:2px solid var(--line);color:var(--mute);font-size:15px;pointer-events:none;white-space:nowrap;transition:opacity .6s;z-index:3}
+.map{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform .6s cubic-bezier(.4,0,.2,1)}
+.map img{display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
+.hot{position:absolute;border-radius:50%;border:0;background:none;padding:0;cursor:pointer}
+.ring{position:absolute;border-radius:50%;pointer-events:none;border:9px solid var(--c);box-shadow:0 0 36px 10px var(--c),inset 0 0 26px 4px var(--c);opacity:0;transition:opacity .4s}
+.ring.on{opacity:.95;animation:breathe 3.2s ease-in-out infinite}
+.hot:hover+.ring:not(.on){opacity:.45}
+@keyframes breathe{50%{opacity:.55}}
+.lbl{position:absolute;left:0;top:0;display:flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;border-radius:14px;background:rgba(8,14,30,.92);border:3px solid var(--c);font-weight:900;font-size:var(--fs,16px);white-space:nowrap;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.45)}
+.lbl i{font-style:normal;min-width:28px;height:28px;padding:0 4px;border-radius:9px;display:grid;place-items:center;background:var(--c);color:#10182a;font-size:17px}
+.lbl .s{display:flex;align-items:center;gap:3px;color:var(--mute);font-size:.9em}
+.lbl .s svg{width:18px;height:18px}
+.lbl.sel{background:#1f3260}
+.bot{position:absolute;pointer-events:none;animation:hover 3.2s ease-in-out infinite}
+.bot img{width:100%;height:auto;display:block;filter:drop-shadow(0 10px 8px rgba(0,0,0,.45))}
+.bot.hop img{animation:hop .9s ease-in-out}
+@keyframes hop{30%{transform:translateY(-22px) rotate(-5deg)}60%{transform:translateY(-6px) rotate(4deg)}}
+.shadow{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(10,14,30,.4),rgba(10,14,30,0));pointer-events:none;animation:shadow 3.2s ease-in-out infinite}
+@keyframes shadow{50%{transform:scale(.82);opacity:.75}}
+/* inside the scaled picture, so sizes are in picture pixels (about half on screen) */
+.bubble{position:absolute;left:92%;top:60%;margin-left:10px;padding:10px 22px;border-radius:26px 26px 26px 6px;background:#f3f6fb;color:#15203a;font-size:34px;font-weight:900;white-space:nowrap;border:6px solid #0d1424;transition:opacity .4s}
+@keyframes hover{50%{transform:translateY(-14px)}}
+/* module card */
+.card{position:absolute;top:12px;right:12px;bottom:12px;width:min(340px,calc(100% - 24px));display:flex;flex-direction:column;background:var(--panel);border:3px solid var(--line);border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.5);transform:translateX(calc(100% + 30px));transition:transform .45s cubic-bezier(.4,0,.2,1);z-index:6}
+.card.open{transform:none}
+.card .top{display:flex;align-items:center;gap:10px;padding:12px 12px 0 16px}
+.card .top h2{flex:1;margin:0;font-size:24px;line-height:1.15}
+.card .body{flex:1;min-height:0;overflow:auto;padding:12px 16px 16px;display:grid;align-content:start;gap:12px;scrollbar-width:thin;scrollbar-color:#33508a transparent}
+.card .body::-webkit-scrollbar{width:6px}.card .body::-webkit-scrollbar-thumb{background:#33508a;border-radius:6px}
+.mhead{display:flex;align-items:center;gap:12px}
+.mhead .n{flex:none;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--c);color:#10182a;font-size:26px}
+.mhead .tp{font-size:17px;color:var(--mute)}
+.about{font-size:18px;color:#e3ebfb}
+.book{font-size:15px;color:var(--mute)}
+.task{width:100%;display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 12px;border-radius:14px;border:3px solid var(--goldD);background:var(--gold);color:#2a1d00;box-shadow:0 5px 0 var(--goldD);font-size:18px;font-weight:900;text-align:left;cursor:pointer}
+.task:active{transform:translateY(4px);box-shadow:0 1px 0 var(--goldD)}
+.task .no{flex:none;padding:2px 10px;border-radius:10px;background:#2a1d00;color:var(--gold);font-size:16px;white-space:nowrap}
+.task .st{margin-left:auto;display:flex;gap:2px}
+.task .st svg{width:22px;height:22px}
+.soon{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;border:2px dashed var(--line);color:var(--mute);font-size:16px}
+.soon img{flex:none;width:44px;height:auto}
+.sec{margin:6px 0 0;font-size:19px;color:var(--mute)}
+.row{width:100%;min-height:56px;display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 10px;border-radius:14px;border:3px solid var(--line);background:var(--panel2);box-shadow:0 4px 0 var(--lineD);text-align:left;cursor:pointer}
+.row .n{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--c);color:#10182a;font-size:20px}
+.row .nm{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .pr{display:flex;align-items:center;gap:4px;font-size:15px;color:var(--mute);white-space:nowrap}
+.row .pr svg{width:20px;height:20px}
+/* loader */
+.loader{position:absolute;inset:0;z-index:8;display:grid;place-content:center;justify-items:center;gap:14px;background:var(--space);text-align:center;padding:20px}
+.loader[hidden]{display:none}
+.btn[hidden]{display:none}
+@media (max-height:780px) and (min-width:761px){header{padding:4px 12px}header h1{font-size:22px}header .btn,header .chip{min-height:44px;font-size:16px}header .btn.ico{width:44px}}
+.loader img{display:block;width:92px;height:auto;animation:hover 2.4s ease-in-out infinite}
+.loader .lt{font-size:22px}
+.loader .ls{font-size:16px;color:var(--mute);max-width:360px}
+.lbar{width:240px;height:14px;border-radius:8px;background:#1f3260;border:2px solid var(--line);overflow:hidden;position:relative}
+.lbar i{position:absolute;top:0;bottom:0;width:40%;border-radius:6px;background:var(--cyan);animation:slide 1.6s ease-in-out infinite}
+.loader.err img,.loader.err .lbar i{animation:none}.loader.err .lbar{display:none}
+@keyframes slide{0%{left:-40%}100%{left:100%}}
+/* task screen */
+.play{position:fixed;inset:0;z-index:25;background:var(--bg)}
+.play[hidden]{display:none}
+.play iframe{display:block;width:100%;height:100%;border:0;background:var(--bg)}
+/* rewards window */
+.modal{position:fixed;inset:0;background:rgba(4,9,18,.7);display:grid;place-items:center;z-index:30;padding:16px}
+.modal[hidden]{display:none}
+.box{width:min(620px,100%);max-height:100%;overflow:auto;scrollbar-width:thin;scrollbar-color:#33508a transparent;background:var(--panel);border:3px solid var(--line);border-radius:22px;padding:18px 20px;display:grid;gap:12px}
+.box h3{margin:0;font-size:26px}
+.box .ex{margin:0;color:var(--mute);font-size:17px}
+.ranks{display:grid;gap:6px}
+.rank{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:var(--panel2);border:2px solid var(--line);font-size:17px}
+.rank.cur{border-color:var(--gold)}
+.rank .need{color:var(--mute);font-size:15px;white-space:nowrap}
+.rank svg{width:28px;height:28px}
+.patches{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.patch{display:grid;justify-items:center;gap:4px;padding:8px 4px;border-radius:14px;background:var(--panel2);border:2px solid var(--line);font-size:13px;text-align:center;color:var(--mute)}
+.patch svg{width:46px;height:46px}
+.foot{display:flex;justify-content:flex-end;gap:10px}
+@media (max-width:760px){header{flex-wrap:wrap;padding:8px 10px}header h1{font-size:21px;flex-basis:100%}.chip{min-height:40px;font-size:16px}.btn{min-height:46px;font-size:16px}.btn.ico{width:46px}.patches{grid-template-columns:repeat(2,minmax(0,1fr))}.card{top:auto;height:62%;width:auto;left:8px;right:8px;bottom:8px;transform:translateY(calc(100% + 20px))}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1 class="disp">Станція «Геометрія-5»</h1>
+  <span class="sp"></span>
+  <span class="chip" id="rank"></span>
+  <span class="chip" id="total"></span>
+  <button class="btn" id="all">Усі модулі</button>
+  <button class="btn" id="rewards">Нагороди</button>
+  <button class="btn ico" id="snd" aria-label="Звук"></button>
+  <button class="btn ico" id="fs" aria-label="На весь екран" hidden></button>
+</header>
+<div class="stage" id="stage">
+  <div class="dragtip" id="dragtip">Карту можна тягнути</div>
+  <div class="map" id="map"><img id="mapImg" src="map.webp" alt="Карта космічної станції з одинадцятьма модулями навколо центрального ядра" draggable="false"></div>
+  <aside class="card" id="card" aria-live="polite"><div class="top"><h2 class="disp" id="cardTitle"></h2><button class="btn ico" id="cardClose" aria-label="Закрити"></button></div><div class="body" id="cardBody"></div></aside>
+  <div class="loader" id="ld" role="status"><span id="ldBot"></span><div class="lt disp">Завантажую станцію...</div><div class="lbar"><i></i></div><div class="ls" id="ldSub"></div></div>
+</div>
+<div class="play" id="play" hidden><iframe id="playFrame" title="Задача" src="about:blank"></iframe></div>
+<div class="modal" id="modal" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="mh"><h3 class="disp" id="mh">Нагороди</h3><p class="ex">Збирай зірки в задачах, щоб отримати нове звання і нашивки модулів.</p><div id="mbody"></div><div class="foot"><button class="btn pri" id="mclose">Закрити</button></div></div></div>
+
+<script>
+{
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+const IMG_W = 2400, IMG_H = 1350;
+
+// ---------- modules (Merzlyak 5: items 10, 17, 18, 22, 23) ----------
+// c = centre of the module on the picture, r = tap area radii, l = label position; all in % of the picture
+const MODS = [
+  {id: 1, nm: 'Шлюз фігур', tp: 'Паралелепіпед, куб, піраміда', about: 'Розпізнаємо многогранники: прямокутний паралелепіпед, куб і піраміди - трикутну, чотирикутну, п\'ятикутну.', book: 'п. 22', col: '#ff5f8f', c: [35, 19], r: [6.5, 12], l: [36.5, 33], tasks: [{no: 634, nm: 'Де сонечко на кубі', file: 'task.html?n=634'}]},
+  {id: 2, nm: 'Лабораторія деталей', tp: 'Вершини, ребра, грані', about: 'Рахуємо вершини, ребра і грані, шукаємо протилежні грані паралелепіпеда, основу і бічні ребра піраміди.', book: 'п. 22', col: '#3fe0cf', c: [50, 16], r: [6.5, 11], l: [50, 4], tasks: [{no: 633, nm: 'Ребра і грані MNKPEFST', file: 'task.html?n=633'}]},
+  {id: 3, nm: 'Майстерня розгорток', tp: 'Розгортки куба і паралелепіпеда', about: 'Розгортаємо коробки на шість прямокутників і складаємо їх назад.', book: 'п. 22', col: '#ffd23f', c: [65, 21], r: [6.5, 10], l: [65, 33], tasks: [{no: 643, nm: 'Розгортка коробки 10 × 7 × 3', file: 'task.html?n=643'}, {no: 644, nm: 'Площа за розгорткою', file: 'task.html?n=644'}]},
+  {id: 4, nm: 'Кабельний відсік', tp: 'Сума довжин усіх ребер', about: 'Обмотуємо модулі кабелем по всіх 12 ребрах і рахуємо його довжину.', book: 'п. 22', col: '#c47bff', c: [77, 31], r: [6.5, 9.5], l: [89, 21], tasks: [{no: 645, nm: 'Кабель на всіх ребрах', file: 'task.html?n=645'}]},
+  {id: 5, nm: 'Обшивка станції', tp: 'Площа поверхні', about: 'Вкриваємо всі шість граней панелями і рахуємо площу поверхні.', book: 'п. 22', col: '#ff9a3d', c: [81, 50], r: [6.5, 10], l: [92, 42], tasks: [{no: 629, nm: 'Чи вистачить гороху', file: 'task.html?n=629'}, {no: 630, nm: 'Плитка на стіні кухні', file: 'task.html?n=630'}, {no: 635, nm: 'Площі граней і ребра', file: 'task.html?n=635'}]},
+  {id: 6, nm: 'Резервуари води', tp: 'Об\'єм: V = a · b · c, літри', about: 'Наповнюємо баки кубиками по 1 дм³ і рахуємо, скільки літрів вони вміщують.', book: 'п. 23', col: '#4aa8ff', c: [76, 70], r: [6.5, 10], l: [90, 80], tasks: [{no: 660, nm: '1 дм³ і 1 м³ у малих одиницях', file: 'task.html?n=660'}, {no: 671, nm: 'Переводимо в см³', file: 'task.html?n=671'}, {no: 682, nm: 'Скільки тонн води', file: 'task.html?n=682'}, {no: 683, nm: 'Скільки літрів у баку', file: 'tank683.html'}]},
+  {id: 7, nm: 'Вантажний відсік', tp: 'Куб: V = a³, V = S · h', about: 'Пакуємо вантаж: об\'єм куба, площа основи і невідома висота ящика.', book: 'п. 23', col: '#ff6b6b', c: [63, 82], r: [7, 12], l: [76, 95], tasks: [{no: 662, nm: 'Фігури з кубиків', file: 'task.html?n=662'}, {no: 667, nm: 'Який ящик місткіший', file: 'task.html?n=667'}, {no: 669, nm: 'Об\'єм через площу основи', file: 'task.html?n=669'}, {no: 674, nm: 'Невідома висота', file: 'task.html?n=674'}, {no: 678, nm: 'Брусок з вирізом', file: 'task.html?n=678'}]},
+  {id: 8, nm: 'Командний місток', tp: 'Задачі на все', about: 'Змішані задачі з усіх модулів станції.', book: 'п. 22-23', col: '#4fd8e8', c: [37, 81], r: [7, 13], l: [23, 93], tasks: [{no: 685, nm: 'Рівні об\'єми і поверхня', file: 'task.html?n=685'}]},
+  {id: 9, nm: 'Енергоблок', tp: 'Рівняння: x + a = b, x - a = b', about: 'Шукаємо невідомий доданок, зменшуване і від\'ємник. Ваги з контейнером x: забираємо однакове з обох шальок, поки x не залишиться сам.', book: 'п. 10', col: '#b4f05a', sec: 'x', c: [25, 69], r: [7, 10], l: [10, 74], tasks: []},
+  {id: 10, nm: 'Склад контейнерів', tp: 'Подібні з x, розкриття дужок', about: 'Однакові контейнери x складаємо в один ряд: 3x + 5x = 8x. Розкриваємо дужки: 5 полиць по (2x + 7).', book: 'п. 17', col: '#e0a46a', sec: 'x', c: [19, 51], r: [7, 8.5], l: [9, 40], tasks: []},
+  {id: 11, nm: 'Реактор', tp: 'Рівняння: 13x = 195, 11x + 6x = 408', about: 'Ділимо енергію порівну між контейнерами x. Спершу зводимо подібні, потім розв\'язуємо рівняння.', book: 'п. 18', col: '#d77bff', sec: 'x', c: [24, 30], r: [6.5, 12], l: [14, 18], tasks: []}
+];
+// ranks grow with the number of tasks: a quarter, half and three quarters of all stars
+const MAXS = 3 * MODS.reduce((n, m) => n + m.tasks.length, 0);
+const RANKS = [['Кадет', 0], ['Стажер', Math.round(MAXS * .25)], ['Інженер', Math.round(MAXS * .5)], ['Пілот', Math.round(MAXS * .75)], ['Командир станції', MAXS]];
+const zir = n => n % 10 === 1 && n % 100 !== 11 ? 'зірка' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'зірки' : 'зірок';
+
+let prog = {};
+const loadProg = () => { try { prog = JSON.parse(localStorage.getItem('st5-progress') || '{}') || {}; } catch (e) {} };
+loadProg();
+const starsOf = t => prog[t.no] | 0;
+const modStars = m => m.tasks.reduce((s, t) => s + starsOf(t), 0);
+const totalStars = () => MODS.reduce((s, m) => s + modStars(m), 0);
+
+// ---------- icons ----------
+const ICON = {
+  star: f => `<svg viewBox="0 0 32 32"><path d="M16 3.5l3.8 7.8 8.5 1.2-6.2 6 1.5 8.5L16 23l-7.6 4 1.5-8.5-6.2-6 8.5-1.2z" fill="${f ? '#ffc531' : 'none'}" stroke="${f ? '#c47f00' : '#8fa3cc'}" stroke-width="2.6" stroke-linejoin="round"/></svg>`,
+  rank: `<svg viewBox="0 0 32 32" stroke="#0d1424" stroke-width="2.4" stroke-linejoin="round"><path d="M16 3l11 5v8c0 7-5 11-11 13C10 27 5 23 5 16V8z" fill="#38d6ff"/><path d="M10 15l6 4 6-4M10 20l6 4 6-4" fill="none"/></svg>`,
+  fsIn: `<svg viewBox="0 0 32 32" fill="none" stroke="#f1f6ff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12V5h7M20 5h7v7M27 20v7h-7M12 27H5v-7"/></svg>`,
+  fsOut: `<svg viewBox="0 0 32 32" fill="none" stroke="#f1f6ff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v7H5M27 12h-7V5M20 27v-7h7M5 20h7v7"/></svg>`,
+  sndOn: `<svg viewBox="0 0 32 32" fill="none" stroke="#f1f6ff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h5l7-6v20l-7-6H5z"/><path d="M22 11a7 7 0 0 1 0 10M25.5 7.5a12 12 0 0 1 0 17"/></svg>`,
+  sndOff: `<svg viewBox="0 0 32 32" fill="none" stroke="#b4c3e0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h5l7-6v20l-7-6H5z"/><path d="M22 12l7 8M29 12l-7 8"/></svg>`,
+  close: `<svg viewBox="0 0 32 32" stroke="#f1f6ff" stroke-width="3" stroke-linecap="round"><path d="M9 9l14 14M23 9L9 23"/></svg>`,
+  bot: `<svg viewBox="0 0 64 64" stroke="#0d1424" stroke-width="2.6" stroke-linejoin="round"><path d="M32 5v7" fill="none"/><circle cx="32" cy="5" r="3.6" fill="#ff8a2b"/><rect x="9" y="11" width="46" height="34" rx="13" fill="#f3f6fb"/><rect x="3" y="21" width="7" height="14" rx="3" fill="#ff8a2b"/><rect x="54" y="21" width="7" height="14" rx="3" fill="#ff8a2b"/><rect x="15" y="17" width="34" height="21" rx="9" fill="#15203a"/><rect x="21" y="23" width="7" height="10" rx="3.5" fill="#38d6ff" stroke="none"/><rect x="36" y="23" width="7" height="10" rx="3.5" fill="#38d6ff" stroke="none"/><rect x="18" y="47" width="28" height="14" rx="6" fill="#f3f6fb"/><circle cx="32" cy="54" r="3.5" fill="#ff8a2b"/></svg>`,
+  patch: (c, on) => `<svg viewBox="0 0 48 48" stroke="${on ? '#0d1424' : '#4a6190'}" stroke-width="2.6" stroke-linejoin="round"><path d="M24 3l17 7v12c0 11-8 18-17 23C15 40 7 33 7 22V10z" fill="${on ? c : 'none'}"/><path d="M24 14l3 6 6 1-4.5 4.4 1 6.6L24 29l-5.5 3 1-6.6L15 21l6-1z" fill="${on ? '#fff' : 'none'}"/></svg>`
+};
+$('ldBot').innerHTML = '<img src="bot34.webp" alt="" width="92" height="169">'; $('cardClose').innerHTML = ICON.close;
+
+// ---------- sound ----------
+let sndOn = true, ac = null;
+try { sndOn = localStorage.getItem('st5-snd') !== '0'; } catch (e) {}
+function drawSnd() { $('snd').innerHTML = sndOn ? ICON.sndOn : ICON.sndOff; $('snd').setAttribute('aria-pressed', sndOn); }
+drawSnd();
+// full screen: hides the browser bars where the page is allowed to; the button stays hidden where it isn't
+{
+  const de = document.documentElement, fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const can = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+  const fs = $('fs');
+  const draw = () => { const on = !!fsEl(); fs.innerHTML = on ? ICON.fsOut : ICON.fsIn; fs.setAttribute('aria-label', on ? 'Вийти з повного екрана' : 'На весь екран'); };
+  if (can) { fs.hidden = false; draw(); }
+  fs.onclick = () => { try { if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { const r = (de.requestFullscreen || de.webkitRequestFullscreen).call(de); if (r && r.catch) r.catch(() => { fs.hidden = true; }); } } catch (e) { fs.hidden = true; } };
+  document.addEventListener('fullscreenchange', draw); document.addEventListener('webkitfullscreenchange', draw);
+}
+$('snd').onclick = () => { sndOn = !sndOn; try { localStorage.setItem('st5-snd', sndOn ? '1' : '0'); } catch (e) {} drawSnd(); };
+function tone(f, d, t0 = 0, vol = .08) { if (!sndOn) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + t0; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + .05); } catch (e) {} }
+const sSel = () => { tone(520, .12); tone(780, .16, .07); };
+
+// ---------- header ----------
+function drawHeader() {
+  const s = totalStars(), all = MODS.every(m => m.tasks.length && m.tasks.every(t => starsOf(t) > 0));
+  let r = RANKS[0][0]; for (const [n, need] of RANKS.slice(0, 4)) if (s >= need) r = n; if (all) r = RANKS[4][0];
+  $('rank').innerHTML = `${ICON.rank}<span>${r}</span>`;
+  $('total').innerHTML = `${ICON.star(true)}<span>${s}</span>`; $('total').setAttribute('aria-label', 'Усього зірок: ' + s);
+}
+
+// ---------- map: picture with tap areas, rings and labels ----------
+const map = $('map'), stage = $('stage');
+const progHTML = m => m.tasks.length ? `<span class="s">${ICON.star(modStars(m) > 0)}${modStars(m)}/${m.tasks.length * 3}</span>` : '<span class="s">скоро</span>';
+MODS.forEach((m, i) => {
+  const [cx, cy] = m.c, [rx, ry] = m.r;
+  const box = `left:${cx - rx}%;top:${cy - ry}%;width:${2 * rx}%;height:${2 * ry}%;--c:${m.col}`;
+  map.insertAdjacentHTML('beforeend', `<button class="hot" data-i="${i}" style="${box}" aria-label="Модуль ${m.id}: ${m.nm}"></button><div class="ring" id="ring${i}" style="${box}"></div>`);
+  const l = document.createElement('button'); l.className = 'lbl'; l.id = 'lbl' + i; l.dataset.i = i; l.style.setProperty('--c', m.col); l.tabIndex = -1; l.setAttribute('aria-hidden', 'true');
+  stage.insertBefore(l, $('card'));
+});
+// the robot stands on the hub and greets
+map.insertAdjacentHTML('beforeend', `<div class="shadow" style="left:45.5%;top:44.8%;width:9%;height:6.5%"></div><div class="bot" id="bot" style="left:45.75%;top:20.5%;width:8.5%"><img src="bot.webp" alt="" draggable="false"><div class="bubble" id="bubble">Обери модуль!</div></div>`);
+function drawLabels() { MODS.forEach((m, i) => { $('lbl' + i).innerHTML = `<i class="disp">${m.id}</i><span>${m.nm}</span>${progHTML(m)}`; }); }
+
+// fit the picture into the stage (whole picture visible), shift it left when the card covers the chosen module
+let fit = {s: 1, x: 0, y: 0}, shift = 0, pan = {x: 0, y: 0};
+function layout() {
+  const W = stage.clientWidth, H = stage.clientHeight, s = Math.min(W / IMG_W, H / IMG_H);
+  fit = {s, x: (W - IMG_W * s) / 2, y: (H - IMG_H * s) / 2};
+  map.style.width = IMG_W + 'px'; map.style.height = IMG_H + 'px';
+  applyTransform();
+  stage.style.setProperty('--fs', Math.max(13, Math.min(17, IMG_W * s / 75)) + 'px');
+  requestAnimationFrame(placeLabels);
+}
+function clampPan() { const W = stage.clientWidth, H = stage.clientHeight; pan.x = Math.max(-.45 * W, Math.min(.45 * W, pan.x)); pan.y = Math.max(-.35 * H, Math.min(.35 * H, pan.y)); }
+function applyTransform() { clampPan(); map.style.transform = `translate(${fit.x - shift + pan.x}px,${fit.y + pan.y}px) scale(${fit.s})`; }
+function placeLabels() {
+  const W = stage.clientWidth, H = stage.clientHeight, RW = card.classList.contains('open') && W > 760 ? W - card.offsetWidth - 24 : W, rs = MODS.map((m, i) => {
+    const d = $('lbl' + i), w = d.offsetWidth, h = d.offsetHeight;
+    return {d, w, h, x: fit.x - shift + pan.x + m.l[0] / 100 * IMG_W * fit.s - w / 2, y: fit.y + pan.y + m.l[1] / 100 * IMG_H * fit.s - h / 2};
+  });
+  for (let p = 0; p < 8; p++) {
+    for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) {
+      const A = rs[i], B = rs[j], ox = Math.min(A.x + A.w, B.x + B.w) - Math.max(A.x, B.x) + 6, oy = Math.min(A.y + A.h, B.y + B.h) - Math.max(A.y, B.y) + 6;
+      if (ox > 0 && oy > 0) { if (oy < ox) { const d = (A.y < B.y ? -1 : 1) * oy / 2; A.y += d; B.y -= d; } else { const d = (A.x < B.x ? -1 : 1) * ox / 2; A.x += d; B.x -= d; } }
+    }
+    for (const r of rs) { r.x = Math.max(6, Math.min(RW - r.w - 6, r.x)); r.y = Math.max(6, Math.min(H - r.h - 6, r.y)); }
+  }
+  for (const r of rs) r.d.style.transform = `translate(${Math.round(r.x)}px,${Math.round(r.y)}px)`;
+}
+new ResizeObserver(layout).observe(stage);
+map.addEventListener('transitionend', placeLabels);
+
+// ---------- card: one module, or the list of all modules ----------
+let selected = -1, cardMode = null;
+const card = $('card');
+function moduleHTML(m) {
+  const tasks = m.tasks.length ? m.tasks.map(t => `<button class="task" data-task="${t.no}"><span class="no">№ ${t.no}</span><span>${t.nm}</span><span class="st" aria-label="Зірки: ${starsOf(t)} з 3">${[0, 1, 2].map(k => ICON.star(k < starsOf(t))).join('')}</span></button>`).join('')
+    : `<div class="soon"><img src="bothead.webp" alt="" width="44" height="45"><span>Тут скоро з'являться завдання.</span></div>`;
+  return `<div class="mhead" style="--c:${m.col}"><span class="n disp">${m.id}</span><span class="tp">${m.tp}</span></div><div class="about">${m.about}</div><div class="book">Підручник: ${m.book}</div>${tasks}`;
+}
+function listHTML() {
+  const row = (m, i) => `<button class="row" data-i="${i}" style="--c:${m.col}"><span class="n disp">${m.id}</span><span class="nm">${m.nm}</span><span class="pr">${m.tasks.length ? ICON.star(modStars(m) > 0) + modStars(m) + ' з ' + m.tasks.length * 3 : 'скоро'}</span></button>`;
+  return `<h3 class="sec disp">Сектор X: рівняння і вирази</h3>${MODS.map((m, i) => m.sec === 'x' ? row(m, i) : '').join('')}<h3 class="sec disp">Сектор фігур</h3>${MODS.map((m, i) => m.sec !== 'x' ? row(m, i) : '').join('')}`;
+}
+function drawCard() {
+  if (cardMode === 'mod') { const m = MODS[selected]; $('cardTitle').textContent = m.nm; card.style.borderColor = m.col; $('cardBody').innerHTML = moduleHTML(m); }
+  else if (cardMode === 'list') { $('cardTitle').textContent = 'Усі модулі'; card.style.borderColor = ''; $('cardBody').innerHTML = listHTML(); }
+}
+function openCard(mode) { cardMode = mode; drawCard(); card.classList.add('open'); }
+function closeCard() {
+  card.classList.remove('open'); cardMode = null; selected = -1; shift = 0; applyTransform(); markSel(); placeLabels(); save();
+}
+function markSel() { MODS.forEach((m, i) => { $('ring' + i).classList.toggle('on', i === selected); $('lbl' + i).classList.toggle('sel', i === selected); }); }
+function select(i) {
+  selected = i; sSel(); $('bubble').style.opacity = 0; markSel(); openCard('mod');
+  const bot = $('bot'); bot.classList.remove('hop'); void bot.offsetWidth; if (!RM) bot.classList.add('hop');
+  // keep the module visible to the left of the card
+  const W = stage.clientWidth, cw = W > 760 ? card.offsetWidth + 24 : 0;
+  pan.x = 0; pan.y = 0;
+  const m = MODS[i], right = Math.max(m.c[0] + m.r[0], m.l[0] + 9), mx = fit.x + right / 100 * IMG_W * fit.s;
+  shift = cw ? Math.max(0, mx - (W - cw - 16)) : 0; applyTransform();
+  if (RM) placeLabels();
+  save();
+}
+// drag the map to look around (mouse or finger); a drag is not a click
+let drag = null, dragged = false, plRaf = 0;
+stage.addEventListener('pointerdown', e => {
+  if (e.button > 0 || e.target.closest('.card,.modal')) return;
+  drag = {x: e.clientX, y: e.clientY, px: pan.x, py: pan.y, id: e.pointerId}; dragged = false;
+});
+stage.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!dragged && Math.hypot(dx, dy) < 7) return;
+  if (!dragged) { dragged = true; stage.classList.add('drag'); try { stage.setPointerCapture(e.pointerId); } catch (_) {} const t = $('dragtip'); if (t) t.style.opacity = 0; }
+  pan.x = drag.px + dx; pan.y = drag.py + dy; applyTransform();
+  if (!plRaf) plRaf = requestAnimationFrame(() => { plRaf = 0; placeLabels(); });
+});
+const endDrag = () => { if (drag) { drag = null; stage.classList.remove('drag'); } };
+stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', endDrag);
+stage.addEventListener('click', e => {
+  if (dragged) { dragged = false; return; }
+  const h = e.target.closest('.hot,.lbl'); if (h) return select(+h.dataset.i);
+});
+$('cardBody').addEventListener('click', e => {
+  const t = e.target.closest('.task'); if (t) return openTask(+t.dataset.task);
+  const r = e.target.closest('.row'); if (r) return select(+r.dataset.i);
+});
+$('cardClose').onclick = closeCard;
+$('all').onclick = () => { selected = -1; markSel(); shift = 0; applyTransform(); openCard('list'); save(); };
+
+// ---------- task screen: the task page runs inside the station ----------
+let openNo = null;
+function openTask(no) {
+  const t = MODS.flatMap(m => m.tasks).find(x => x.no === no); if (!t) return;
+  openNo = no; sSel();
+  $('playFrame').src = t.file; $('play').hidden = false; $('playFrame').focus();
+  save();
+}
+function closeTask() {
+  $('play').hidden = true; $('playFrame').src = 'about:blank'; openNo = null;
+  loadProg(); drawHeader(); drawLabels(); drawCard(); placeLabels(); save();
+}
+addEventListener('message', e => {
+  const d = e.data; if (!d || typeof d !== 'object' || e.source !== $('playFrame').contentWindow) return;
+  if (d.type === 'st5-close') closeTask();
+  if (d.type === 'st5-result' && Number.isInteger(d.no) && Number.isInteger(d.stars)) {
+    prog[d.no] = Math.max(prog[d.no] | 0, Math.min(3, Math.max(0, d.stars)));
+    try { localStorage.setItem('st5-progress', JSON.stringify(prog)); } catch (e2) {}
+    drawHeader(); drawLabels(); drawCard();
+  }
+});
+
+// ---------- rewards window ----------
+function rewardsHTML() {
+  const s = totalStars();
+  const ranks = RANKS.map(([n, need], i) => { const cur = i < 4 && s >= need && (i === 3 || s < RANKS[i + 1][1]); return `<div class="rank${cur ? ' cur' : ''}">${ICON.rank}<span>${n}</span><span class="need">${i < 4 ? need + ' ' + zir(need) : 'усі модулі'}</span></div>`; }).join('');
+  const patches = MODS.map(m => { const on = m.tasks.length && m.tasks.every(t => starsOf(t) > 0); return `<div class="patch">${ICON.patch(m.col, on)}<span>${m.nm}</span></div>`; }).join('');
+  return `<div class="ranks">${ranks}</div><p class="ex patchHead">Нашивку модуля отримуєш, коли розв'яжеш усі його задачі.</p><div class="patches">${patches}</div>`;
+}
+$('rewards').onclick = () => { $('mbody').innerHTML = rewardsHTML(); $('modal').hidden = false; $('mclose').focus(); };
+$('mclose').onclick = () => { $('modal').hidden = true; $('rewards').focus(); };
+$('modal').addEventListener('click', e => { if (e.target.id === 'modal') $('mclose').click(); });
+addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('modal').hidden) $('mclose').click(); else if (card.classList.contains('open')) closeCard(); });
+
+// ---------- start ----------
+function save() { try { window.claude?.hot?.snapshot(() => ({selected, cardMode, openNo})); } catch (e) {} }
+function start(d) {
+  drawHeader(); drawLabels(); layout();
+  const img = $('mapImg'), done = () => { $('ld').hidden = true; placeLabels(); };
+  if (img.complete && img.naturalWidth) done();
+  else { img.addEventListener('load', done); img.addEventListener('error', () => { $('ld').classList.add('err'); $('ld').querySelector('.lt').textContent = 'Не вдалося завантажити карту'; $('ldSub').innerHTML = 'Перевір інтернет і спробуй ще раз.<br><br><button class="btn pri" onclick="location.reload()">Спробувати ще раз</button>'; }); }
+  if (d && Number.isInteger(d.selected) && d.selected >= 0 && d.selected < MODS.length) select(d.selected);
+  else if (d && d.cardMode === 'list') openCard('list');
+  if (d && Number.isInteger(d.openNo)) openTask(d.openNo);
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1046 @@
+// Tasks of the station «Геометрія-5». Each task is data plus a small 3D scene; task.html runs it.
+// x = a (gold, length), z = b (cyan, width), y = c (green, height). 1 unit of size = 1 world unit.
+window.TASKS = {};
+(function () {
+const T = window.TASKS;
+const fmt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+
+// a glass box with dimension lines, labels, unit cubes and water
+function boxScene(K, o) {
+  const {a, b, c} = o, X = {a, b, c}, s = o.cell || 1;
+  X.box = K.glassBox(K.root, a, c, b, o.box || {});
+  if (o.dims !== false) {
+    X.dA = K.dimLine(K.root, K.C.a, [-a / 2, .25, b / 2 + 1.9], [a / 2, .25, b / 2 + 1.9], [0, 1, 0], o.ta || 0);
+    X.dB = K.dimLine(K.root, K.C.b, [a / 2 + 1.9, .25, -b / 2], [a / 2 + 1.9, .25, b / 2], [0, 1, 0], o.tb || 0);
+    X.dC = K.dimLine(K.root, K.C.c, [a / 2 + 1.3, 0, b / 2 + 1.3], [a / 2 + 1.3, c, b / 2 + 1.3], [1, 0, -1], o.tc || 0);
+    X.lA = K.label('a', X.dA.mid.clone().add(K.V3(0, -.9, .9)), o.la || '', 'a');
+    X.lB = K.label('b', X.dB.mid.clone().add(K.V3(1.4, -.6, 0)), o.lb || '', 'b');
+    X.lC = K.label('c', X.dC.mid.clone().add(K.V3(1.5, 0, 1)), o.lc || '', 'c');
+    X.ticks = v => { X.dA.marks.visible = X.dB.marks.visible = X.dC.marks.visible = v; };
+  }
+  if (o.cubes) {
+    const na = Math.round(a / s), nb = Math.round(b / s), nc = Math.round(c / s), per = na * nb;
+    X.per = per; X.total = per * nc;
+    const cA = new K.THREE.Color(0x8fe3ff), cB = new K.THREE.Color(0x5cc0f5);
+    X.cubes = K.cubeSet(K.root, X.total, s, i => [-a / 2 + s / 2 + s * (i % na), s / 2 + s * Math.floor(i / per), -b / 2 + s / 2 + s * Math.floor((i % per) / na)],
+      i => { const lay = Math.floor(i / per), row = Math.floor((i % per) / na); return (lay % 2 ? cB : cA).clone().offsetHSL(0, 0, row % 2 ? -.04 : 0).getHex(); });
+  }
+  if (o.water) { X.water = K.water(K.root, a, b, c); X.lW = K.label('w', K.V3(0, c + 2.6, 0), ''); X.lW.show(false); }
+  return X;
+}
+// one big highlighted cube (for "1 m³", "1 dm³" and similar)
+function unitCube(K, size, color, pos) { const g = new K.THREE.Group(); K.root.add(g); K.solidBox(g, size, size, size, color, {line: .08}); g.position.set(...pos); g.visible = false; return g; }
+// what a question points at blinks bright pink with a bright border, and shows through the shape; found answers are steady green
+const HL = 0xff3d8b, OKC = 0x5be37f;
+let pulseOn = false; const pulses = [];
+function pulse(K, mat, base) {
+  pulses.push({mat, base});
+  if (!pulseOn) { pulseOn = true; K.tickers.push(now => { const k = .55 + .45 * Math.sin(now / 160); for (const p of pulses) p.mat.opacity = p.base * k; }); }
+}
+function hlMat(K, color, op, blink) { const m = new K.THREE.MeshBasicMaterial({color, transparent: true, opacity: op, depthTest: false, depthWrite: false, side: K.THREE.DoubleSide}); if (blink) pulse(K, m, op); return m; }
+function hlRod(K, a, b, color, r, blink, parent) {
+  const len = a.distanceTo(b), m = new K.THREE.Mesh(new K.THREE.CylinderGeometry(r, r, len, 12), hlMat(K, color, 1, blink)); m.renderOrder = 16;
+  m.position.copy(a).add(b).multiplyScalar(.5); m.quaternion.setFromUnitVectors(K.V3(0, 1, 0), b.clone().sub(a).normalize()); (parent || K.root).add(m); m.visible = false; return m;
+}
+function hlFace(K, pts, color, blink) {
+  const m = quad(K, pts, color, .38); m.material = hlMat(K, color, .38, blink); m.renderOrder = 14;
+  for (let i = 0; i < 4; i++) { const r = hlRod(K, pts[i], pts[(i + 1) % 4], color, .16, blink, m); r.visible = true; }
+  return m;
+}
+function hlDot(K, p, color) { const m = new K.THREE.Mesh(new K.THREE.SphereGeometry(.85, 18, 14), hlMat(K, color, 1, true)); m.renderOrder = 16; m.position.copy(p); K.root.add(m); m.visible = false; return m; }
+function quad(K, pts, color, op = .5) {
+  const g = new K.THREE.BufferGeometry(), v = [];
+  for (const i of [0, 1, 2, 0, 2, 3]) v.push(pts[i].x, pts[i].y, pts[i].z);
+  g.setAttribute('position', new K.THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals();
+  const m = new K.THREE.Mesh(g, new K.THREE.MeshBasicMaterial({color, transparent: true, opacity: op, side: K.THREE.DoubleSide, depthWrite: false}));
+  K.root.add(m); m.visible = false; return m;
+}
+function rod(K, a, b, color, r = .32, parent) {
+  const len = a.distanceTo(b), m = K.mesh(new K.THREE.CylinderGeometry(r, r, len, 12), K.toon(color), parent || K.root, 0, 0, 0, .06);
+  m.position.copy(a).add(b).multiplyScalar(.5); m.quaternion.setFromUnitVectors(K.V3(0, 1, 0), b.clone().sub(a).normalize()); m.visible = false; return m;
+}
+function dot(K, p, color, r = .6) { const m = K.mesh(new K.THREE.SphereGeometry(r, 16, 12), K.toon(color), K.root, p.x, p.y, p.z, .06); m.visible = false; return m; }
+// the 8 corners of a box a (x) × c (y) × b (z), by letter
+function corners(K, a, b, c, names) {
+  const P = {}, x = a / 2, z = b / 2;
+  const at = [[-x, 0, z], [x, 0, z], [x, c, z], [-x, c, z], [-x, 0, -z], [x, 0, -z], [x, c, -z], [-x, c, -z]];
+  names.forEach((n, i) => { P[n] = K.V3(...at[i]); });
+  return P;
+}
+// letters at the corners; a corner that the camera cannot see (all its faces turned away) gets a pale dashed label
+function vLabels(K, P, cy) {
+  const L = {};
+  for (const n in P) { const d = P[n].clone(); d.x += Math.sign(d.x) * .9; d.z += Math.sign(d.z) * .6; d.y += d.y > cy ? .8 : -.5; L[n] = K.label('n vx', d, n); }
+  const cam = K.V3(0, 0, 0);
+  K.tickers.push(() => {
+    cam.copy(K.camera.position);
+    for (const n in P) {
+      const p = P[n], seen = (cam.x - p.x) * Math.sign(p.x) > 0 || (cam.z - p.z) * Math.sign(p.z) > 0 || (cam.y - p.y) * Math.sign(p.y - cy) > 0;
+      L[n].d.classList.toggle('far', !seen);
+    }
+  });
+  return L;
+}
+// a box made of 6 coloured panels that unfolds into a net: fold(0) = box, fold(1) = net
+function netBox(K, a, b, c, cols) {
+  const T3 = K.THREE, th = .14, root = new T3.Group(); K.root.add(root);
+  // flat colours without light: a panel lying face-up under the lamp would otherwise turn pale and lose its colour name
+  const slab = (w, h, d, col, parent, x, y, z) => K.mesh(K.RB(w, h, d, .06, 2), new T3.MeshBasicMaterial({color: col}), parent, x, y, z, .05);
+  const piv = (x, y, z, parent) => { const g = new T3.Group(); g.position.set(x, y, z); (parent || root).add(g); return g; };
+  const bottom = slab(a, th, b, cols[0], root, 0, th / 2, 0);
+  const pF = piv(0, 0, b / 2), pB = piv(0, 0, -b / 2), pR = piv(a / 2, 0, 0), pL = piv(-a / 2, 0, 0);
+  const front = slab(a, c, th, cols[1], pF, 0, c / 2, -th / 2), back = slab(a, c, th, cols[1], pB, 0, c / 2, th / 2);
+  const right = slab(th, c, b, cols[2], pR, -th / 2, c / 2, 0), left = slab(th, c, b, cols[2], pL, th / 2, c / 2, 0);
+  const pT = piv(0, c, 0, pB); const top = slab(a, th, b, cols[0], pT, 0, -th / 2, b / 2);
+  const o = {root, faces: {bottom, front, back, right, left, top}, t: 0,
+    fold(t) { o.t = t; const q = Math.PI / 2 * t; pF.rotation.x = q; pB.rotation.x = -q; pR.rotation.z = -q; pL.rotation.z = q; pT.rotation.x = -q; },
+    to(t, d = 1800, done) { const t0 = o.t; K.anim(d, k => o.fold(t0 + (t - t0) * K.ease(k)), done); }};
+  // centres of the faces in the flat net (for labels)
+  o.flat = {bottom: K.V3(0, .3, 0), front: K.V3(0, .3, b / 2 + c / 2), back: K.V3(0, .3, -b / 2 - c / 2), top: K.V3(0, .3, -b / 2 - c - b / 2), right: K.V3(a / 2 + c / 2, .3, 0), left: K.V3(-a / 2 - c / 2, .3, 0)};
+  return o;
+}
+// edges hidden behind a solid shape: grey dashes drawn on top, like the dashed lines in the textbook
+function dashedEdges(K, P, cy, pairs) {
+  const T3 = K.THREE, mat = new T3.MeshBasicMaterial({color: 0xb7c3d6, depthTest: false, depthWrite: false, transparent: true, opacity: .95});
+  const up = K.V3(0, 1, 0), list = pairs.map(([u, v]) => {
+    const a = P[u], b = P[v], g = new T3.Group(), len = a.distanceTo(b), dir = b.clone().sub(a).normalize(), n = Math.max(2, Math.round(len / .75));
+    for (let i = 0; i < n; i++) {
+      const m = new T3.Mesh(new T3.CylinderGeometry(.09, .09, len / n * .55, 8), mat); m.renderOrder = 10;
+      m.position.copy(a).addScaledVector(dir, (i + .5) * len / n); m.quaternion.setFromUnitVectors(up, dir); g.add(m);
+    }
+    K.root.add(g);
+    // the two faces that meet at this edge: normals along the axes where the edge does not run
+    const mid = a.clone().add(b).multiplyScalar(.5), c = K.V3(0, cy, 0), ns = [];
+    for (const ax of ['x', 'y', 'z']) if (Math.abs(a[ax] - b[ax]) < 1e-6) { const nn = K.V3(0, 0, 0); nn[ax] = Math.sign(mid[ax] - c[ax]); ns.push(nn); }
+    return {g, mid, ns};
+  });
+  const tmp = K.V3(0, 0, 0);
+  K.tickers.push(() => { for (const e of list) { tmp.copy(K.camera.position).sub(e.mid); e.g.visible = e.ns.every(n => tmp.dot(n) <= 0); } });
+}
+function ladybug(K) {
+  const T3 = K.THREE, g = new T3.Group(); K.root.add(g);
+  const body = K.mesh(new T3.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), K.toon(0xff3b4e), g, 0, 0, 0, .05); body.scale.set(1, .7, 1.2);
+  K.mesh(new T3.SphereGeometry(.5, 14, 10), K.toon(0x1a1a24), g, 0, .15, 1.15, .04);
+  for (const [x, z] of [[.45, .35], [-.45, .35], [.5, -.45], [-.5, -.45], [0, -.05]]) K.mesh(new T3.SphereGeometry(.18, 10, 8), K.toon(0x1a1a24), g, x, .55, z, 0);
+  // drawn after the grey dashes of hidden edges, so a dash never crosses the ladybug; the depth test still hides it behind the cube
+  g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.renderOrder = 20; } });
+  g.scale.setScalar(.9); g.visible = false;
+  g.place = (p, n) => { g.position.copy(p); g.quaternion.setFromUnitVectors(K.V3(0, 1, 0), n.clone().normalize()); g.visible = true; };
+  return g;
+}
+const F = (...rows) => rows.filter(Boolean).map((r, i) => i === 0 ? `<div class="f disp">${r}</div>` : r.startsWith('=') ? `<div class="tot disp">${r.slice(1)}</div>` : `<div class="r">${r}</div>`).join('');
+
+// ---------------- 682: tons of water in a 6 × 4 × 5 m tank ----------------
+T[682] = {
+  mod: 6, modName: 'Резервуари води',
+  cond: 'Резервуар для води має форму прямокутного паралелепіпеда, виміри якого дорівнюють <b class="ka">6 м</b>, <b class="kb">4 м</b> і <b class="kc">5 м</b>. Скільки тонн води вміщує цей резервуар, якщо маса 1 л води становить 1 кг?',
+  steps: ['Розбираємось', 'Об\'єм', '1 м³ = 1 т', 'Відповідь'],
+  build(K) {
+    const X = boxScene(K, {a: 12, b: 8, c: 10, cell: 2, cubes: true, water: true, ta: 6, tb: 4, tc: 5, la: '6 м', lb: '4 м', lc: '5 м'});
+    X.one = unitCube(K, 2, K.C.org, [-5, 9.4 + 1.2, 3]);
+    X.lOne = K.label('o', K.V3(-5, 13.6, 3), '1 м³ = 1000 л = 1 т').show(false);
+    return X;
+  },
+  state(K, X, i) {
+    X.water.setNow(0); X.lW.show(false); X.one.visible = false; X.lOne.show(false); X.ticks(i >= 2);
+    X.cubes.hide(); if (i >= 2 && i < 5) X.cubes.set(120, 0);
+    if (i >= 3 && i < 5) { X.one.visible = true; X.lOne.show(); }
+    K.formula(F('V = <span class="ka">a</span> · <span class="kb">b</span> · <span class="kc">c</span>', i >= 3 && '=V = 6 · 4 · 5 = 120 м³', i >= 4 && '<span style="color:#ff8a2b">1 м³ води = 1 т</span>', i >= 5 && '=Маса = 120 т'));
+    if (i >= 5) { X.water.setNow(10); X.lW.set('120 т').show(); }
+  },
+  flow: [
+    {step: 1, kind: 'choice', say: 'Привіт! Я Біт. Що треба знайти в задачі?', opts: [
+      {t: 'Скільки тонн важить вода, якою заповнили весь резервуар.', ok: true},
+      {t: 'Скільки літрів вміщує резервуар, і на цьому все.', h: 'Літри - це лише половина шляху. У задачі питають масу води в тоннах.'},
+      {t: 'Яка площа дна резервуара.', h: 'Дно - лише низ резервуара. А питають, скільки важить уся вода в ньому.'}]},
+    {step: 2, kind: 'action', say: s => s.count ? 'Шар лежить. Клади наступні шари до самого верху.' : 'Заповнимо резервуар кубами по 1 м³. Поклади перший шар на дно: 4 ряди по 6 кубів.',
+      btn: 'Покласти шар', all: 'Заповнити до верху', n: 5, countText: n => `Шарів: ${n}`,
+      run(K, X, n, all) { X.cubes.set(24 * n, all ? 8 : 30); }},
+    {step: 2, kind: 'input', say: 'Резервуар повний кубів. Скільки кубів по 1 м³ у ньому?', okHint: 'Так! V = 6 · 4 · 5 = 120 м³.',
+      fields: [{pre: 'V =', post: 'м³', want: 120, hints: {24: '24 куби - це лише один шар: 6 · 4. А шарів 5.', 15: '15 - це сума 6 + 4 + 5. Об\'єм рахуємо множенням.', 30: 'Ти помножив два виміри. Потрібні всі три: 6 · 4 · 5.'}, hint: 'Один шар - 6 · 4 = 24 куби. Шарів 5. Скільки це разом?'}],
+      ok(K, X) { K.formula(F('V = <span class="ka">a</span> · <span class="kb">b</span> · <span class="kc">c</span>', '=V = 6 · 4 · 5 = 120 м³')); X.ticks(true); }},
+    {step: 3, kind: 'choice', say: 'У 1 м³ вміщується 1000 л. Скільки важить 1 м³ води, якщо 1 л важить 1 кг?',
+      enter(K, X) { X.one.visible = true; X.lOne.set('1 м³ = 1000 л').show(); },
+      ok(K, X) { X.lOne.set('1 м³ = 1000 л = 1 т'); },
+      opts: [{t: '1000 кг, тобто 1 т', ok: true}, {t: '1 кг', h: '1 кг важить лише 1 л. А в 1 м³ - 1000 л.'}, {t: '100 кг', h: 'В 1 м³ не 100 л, а 1000 л: 10 · 10 · 10 = 1000 дм³.'}]},
+    {step: 4, kind: 'input', big: true, say: 'У резервуарі 120 м³ води, і кожен 1 м³ важить 1 т. Скільки тонн води він вміщує?', checkText: 'Налити воду',
+      fields: [{pre: 'Маса =', post: 'т', want: 120, hints: {120000: '120 000 - це кілограми. А 1 т = 1000 кг, тож у тоннах число менше.', 1000: '1000 кг - це маса лише 1 м³ води. А таких кубів 120.'}, hint: 'Кожен 1 м³ води важить 1 т. Кубів 120.'}],
+      enter(K, X) { K.formula(F('V = <span class="ka">a</span> · <span class="kb">b</span> · <span class="kc">c</span>', '=V = 6 · 4 · 5 = 120 м³', '<span style="color:#ff8a2b">1 м³ води = 1 т</span>')); }}
+  ],
+  finishSay: 'Наливаємо воду...',
+  finish(K, X, done) {
+    X.one.visible = false; X.lOne.show(false); X.cubes.fadeOut(); X.lW.show();
+    X.water.to(10, 4200, () => { X.lW.set('120 т'); done(); }, l => X.lW.set(Math.round(l / 10 * 120) + ' т'));
+  },
+  done: 'Резервуар вміщує 120 т води. Модуль заправлено!',
+  solution: '1) V = 6 · 4 · 5 = 120 (м³).<br>2) 1 м³ = 1000 л, а 1 л води важить 1 кг. Тож 1 м³ води важить 1000 кг = 1 т.<br>3) 120 · 1 = 120 (т).<br><b>Відповідь: 120 т.</b>',
+  recap: {1: 'Треба знайти масу води в повному резервуарі, у тоннах.', 2: 'V = 6 · 4 · 5 = <b>120</b> м³', 3: '1 м³ = 1000 л, тож 1 м³ води важить <b>1 т</b>.', 4: '120 · 1 т = <b>120 т</b>'},
+  ex: [
+    {t: 'Резервуар - прямокутний паралелепіпед з вимірами 6 м, 4 м і 5 м.', show(K, X) { T[682].state(K, X, 0); }},
+    {t: 'На дно вміщується 4 ряди по 6 кубів по 1 м³: 6 · 4 = 24 куби.', v: 'top', show(K, X) { T[682].state(K, X, 0); X.ticks(true); K.later(800, () => X.cubes.set(24, 40)); }},
+    {t: 'Таких шарів 5: 24 · 5 = 120 кубів. Отже, V = 6 · 4 · 5 = 120 м³.', show(K, X) { T[682].state(K, X, 0); X.ticks(true); X.cubes.set(24, 0); K.later(800, () => X.cubes.set(120, 10)); }},
+    {t: '1 м³ - це 1000 л. Кожен літр води важить 1 кг, тож 1 м³ води важить 1000 кг = 1 т.', show(K, X) { T[682].state(K, X, 4); }},
+    {t: '120 м³ води важать 120 т. Стільки води вміщує резервуар.', show(K, X) { T[682].state(K, X, 4); X.one.visible = false; X.lOne.show(false); K.later(600, () => T[682].finish(K, X, () => {})); }}
+  ]
+};
+
+// ---------------- 674: find the height from V = 560, a = 14, b = 8 ----------------
+T[674] = {
+  mod: 7, modName: 'Вантажний відсік',
+  cond: 'Об\'єм прямокутного паралелепіпеда дорівнює <b>560 см³</b>, довжина - <b class="ka">14 см</b>, ширина - <b class="kb">8 см</b>. Знайдіть висоту даного паралелепіпеда.',
+  steps: ['Розбираємось', 'Дно', 'Формула', 'Відповідь'],
+  build(K) {
+    const X = boxScene(K, {a: 11.2, b: 6.4, c: 4, cell: .8, cubes: true, ta: 14, tb: 8, tc: 5, la: '14 см', lb: '8 см', lc: '?'});
+    return X;
+  },
+  state(K, X, i) {
+    X.cubes.hide(); X.ticks(false); X.lC.set(i >= 6 ? '5 см' : '?');
+    if (i >= 3) X.cubes.set(112, 0);
+    if (i >= 5) X.cubes.set(560, 0);
+    K.formula(F('V = <span class="ka">a</span> · <span class="kb">b</span> · <span class="kc">h</span>', i >= 3 && 'Дно: 14 · 8 = 112 см²', i >= 4 && '=h = 560 : 112', i >= 6 && '=h = 5 см'));
+  },
+  flow: [
+    {step: 1, kind: 'choice', say: 'Привіт! Що в цій задачі невідомо?', opts: [
+      {t: 'Висота паралелепіпеда.', ok: true},
+      {t: 'Об\'єм паралелепіпеда.', h: 'Об\'єм уже відомий: 560 см³. Він дано в умові.'},
+      {t: 'Ширина паралелепіпеда.', h: 'Ширина дана: 8 см. Не вистачає третього виміру.'}]},
+    {step: 2, kind: 'action', say: s => s.count ? 'Ряд лежить. Заповни все дно рядами по 14 кубиків.' : 'Заповнимо дно кубиками по 1 см³. Поклади перший ряд уздовж довжини 14 см.',
+      btn: 'Покласти ряд', all: 'Заповнити дно', n: 8, countText: n => `Рядів: ${n}`,
+      run(K, X, n, all) { X.cubes.set(14 * n, all ? 12 : 25); }},
+    {step: 2, kind: 'input', say: 'Дно вкрите одним шаром. Скільки кубиків по 1 см³ на дні?', okHint: 'Так! На дні 14 · 8 = 112 кубиків. Це один шар.',
+      fields: [{pre: 'На дні', post: 'кубиків', want: 112, hints: {22: 'Ти додав 14 + 8. А на дні 8 рядів по 14 кубиків.'}, hint: 'На дні 8 рядів, у кожному 14 кубиків. Яка це дія?'}]},
+    {step: 3, kind: 'choice', say: 'Кожен шар - 112 кубиків. Як дізнатися, скільки таких шарів у 560 кубиках?',
+      enter(K, X) { K.formula(F('V = <span class="ka">a</span> · <span class="kb">b</span> · <span class="kc">h</span>', 'Дно: 14 · 8 = 112 см²')); },
+      opts: [{t: 'h = 560 : 112', ok: true}, {t: 'h = 560 − 112', h: 'Віднімання скаже, скільки кубиків лишилось після одного шару. А треба кількість шарів.'}, {t: 'h = 560 : (14 + 8)', h: 'На дні 14 · 8 кубиків, а не 14 + 8. Ділимо на площу дна.'}]},
+    {step: 4, kind: 'action', say: s => s.count ? 'Клади шари далі, поки не буде 560 кубиків.' : 'Перевіримо: клади шари по 112 кубиків, поки їх не стане 560.',
+      enter(K, X) { K.formula(F('V = <span class="ka">a</span> · <span class="kb">b</span> · <span class="kc">h</span>', 'Дно: 14 · 8 = 112 см²', '=h = 560 : 112')); },
+      btn: 'Покласти шар', all: 'Покласти всі шари', n: 4, countText: n => `Кубиків: ${112 * (n + 1)}`,
+      run(K, X, n, all) { X.cubes.set(112 * (n + 1), all ? 4 : 6); }},
+    {step: 4, kind: 'input', big: true, say: '560 кубиків стоять. Яка висота паралелепіпеда?',
+      fields: [{pre: 'h =', post: 'см', want: 5, hints: {448: '448 - це кубики над першим шаром. А питають, скільки шарів, тобто висоту.', 70: '560 : 8 = 70 - ти поділив лише на ширину. Ділимо на 112.', 40: '560 : 14 = 40 - поділено лише на довжину. Ділимо на 112.'}, hint: 'Порахуй шари: 560 : 112 = ?'}],
+      ok(K, X) { X.lC.set('5 см'); X.ticks(true); }}
+  ],
+  done: 'Висота паралелепіпеда - 5 см. Вантаж упаковано!',
+  solution: '1) 14 · 8 = 112 (см²) - площа дна.<br>2) 560 : 112 = 5 (см).<br><b>Відповідь: 5 см.</b>',
+  recap: {1: 'Невідома висота.', 2: 'На дні 14 · 8 = <b>112</b> кубиків.', 3: 'h = 560 : 112', 4: 'h = <b>5 см</b>'},
+  ex: [
+    {t: 'Знаємо об\'єм 560 см³, довжину 14 см і ширину 8 см. Висота невідома.', show(K, X) { T[674].state(K, X, 0); }},
+    {t: 'На дно вміщується 8 рядів по 14 кубиків по 1 см³: 14 · 8 = 112.', v: 'top', show(K, X) { T[674].state(K, X, 0); K.later(800, () => X.cubes.set(112, 12)); }},
+    {t: 'Один шар - 112 кубиків. Скільки шарів у 560 кубиках? Ділимо: 560 : 112.', show(K, X) { T[674].state(K, X, 4); }},
+    {t: 'Кладемо шари: 112, 224, 336, 448, 560. Шарів 5.', show(K, X) { T[674].state(K, X, 3); K.later(800, () => X.cubes.set(560, 6)); }},
+    {t: 'Отже, висота h = 560 : 112 = 5 см.', show(K, X) { T[674].state(K, X, 6); X.ticks(true); }}
+  ]
+};
+
+// ---------------- 669: V = S · h with S = 15, h = 6 ----------------
+T[669] = {
+  mod: 7, modName: 'Вантажний відсік',
+  cond: 'Обчисліть об\'єм прямокутного паралелепіпеда, якщо <b class="ko" style="color:#ff8a2b">S = 15 см²</b>, <b class="kc">h = 6 см</b>, де S - площа основи паралелепіпеда, h - його висота.',
+  steps: ['Розбираємось', 'Шари', 'Формула', 'Відповідь'],
+  build(K) {
+    const X = boxScene(K, {a: 8, b: 4.8, c: 9.6, cell: 1.6, cubes: true, dims: false});
+    X.dC = K.dimLine(K.root, K.C.c, [4 + 1.3, 0, 2.4 + 1.3], [4 + 1.3, 9.6, 2.4 + 1.3], [1, 0, -1], 6);
+    X.lC = K.label('c', X.dC.mid.clone().add(K.V3(1.5, 0, 1)), 'h = 6 см', 'h');
+    X.base = quad(K, [K.V3(-4, .06, 2.4), K.V3(4, .06, 2.4), K.V3(4, .06, -2.4), K.V3(-4, .06, -2.4)], K.C.org, .55);
+    X.lS = K.label('o', K.V3(0, .2, 4.2), 'S = 15 см²', 'S');
+    return X;
+  },
+  state(K, X, i) {
+    X.cubes.hide(); X.base.visible = i >= 1; X.dC.marks.visible = i >= 2;
+    if (i >= 2) X.cubes.set(90, 0);
+    K.formula(F(i >= 3 ? 'V = <span style="color:#ff8a2b">S</span> · <span class="kc">h</span>' : 'V = ?', i >= 4 && '=V = 15 · 6 = 90 см³'));
+  },
+  flow: [
+    {step: 1, kind: 'choice', say: 'Привіт! Що означає S у цій задачі?', ok(K, X) { X.base.visible = true; }, opts: [
+      {t: 'Площа основи, тобто дна паралелепіпеда.', ok: true},
+      {t: 'Площа всієї поверхні паралелепіпеда.', h: 'Ні, в умові сказано: S - площа основи. Основа - це дно.'},
+      {t: 'Довжина паралелепіпеда.', h: 'Довжину вимірюють у см, а S дано в см². S - це площа основи.'}]},
+    {step: 2, kind: 'action', say: s => s.count ? 'Шар лежить. Клади шари до висоти 6 см.' : 'На основу площею 15 см² вміщується 15 кубиків по 1 см³. Поклади перший шар.',
+      btn: 'Покласти шар', all: 'Заповнити до верху', n: 6, countText: n => `Шарів: ${n}`,
+      run(K, X, n, all) { X.cubes.set(15 * n, all ? 12 : 30); }, ok(K, X) { X.dC.marks.visible = true; }},
+    {step: 3, kind: 'choice', say: 'Висота 6 см - отже, шарів 6. У кожному 15 кубиків. Як записати об\'єм?',
+      enter(K, X) { X.dC.marks.visible = true; },
+      opts: [{t: 'V = S · h', ok: true}, {t: 'V = S + h', h: 'Шари однакові, тож кубики множимо: 15 кубиків у шарі, 6 шарів.'}, {t: 'V = S · h · 2', h: 'Двійка зайва: шарів рівно h = 6, кожен по S = 15 кубиків.'}],
+      ok(K) { K.formula(F('V = <span style="color:#ff8a2b">S</span> · <span class="kc">h</span>')); }},
+    {step: 4, kind: 'input', big: true, say: 'Обчисли об\'єм паралелепіпеда.',
+      fields: [{pre: 'V = 15 {·} 6 =', post: 'см³', want: 90, hints: {21: 'Ти додав 15 + 6. А шарів 6, і в кожному 15 кубиків.', 60: 'Перевір множення: 15 · 6 = 10 · 6 + 5 · 6.'}, hint: 'Помнож 15 на 6.'}]}
+  ],
+  done: 'Об\'єм паралелепіпеда - 90 см³. Вантаж упаковано!',
+  solution: 'V = S · h = 15 · 6 = 90 (см³).<br><b>Відповідь: 90 см³.</b>',
+  recap: {1: 'S - площа основи (дна).', 2: '6 шарів по 15 кубиків.', 3: 'V = S · h', 4: 'V = 15 · 6 = <b>90 см³</b>'},
+  ex: [
+    {t: 'S - це площа основи: 15 см². На основу вміщується 15 кубиків по 1 см³.', v: 'top', show(K, X) { T[669].state(K, X, 1); K.later(700, () => X.cubes.set(15, 40)); }},
+    {t: 'Це один шар кубиків заввишки 1 см.', show(K, X) { T[669].state(K, X, 1); X.cubes.set(15, 0); }},
+    {t: 'Висота h = 6 см, тож шарів 6.', show(K, X) { T[669].state(K, X, 1); X.cubes.set(15, 0); X.dC.marks.visible = true; K.later(700, () => X.cubes.set(90, 20)); }},
+    {t: 'Усього кубиків 15 · 6. Тому V = S · h.', show(K, X) { T[669].state(K, X, 3); }},
+    {t: 'V = 15 · 6 = 90 см³.', show(K, X) { T[669].state(K, X, 4); }}
+  ]
+};
+
+// ---------------- 667: which box holds more ----------------
+T[667] = {
+  mod: 7, modName: 'Вантажний відсік',
+  cond: 'Ящик з якими вимірами є більш містким - із вимірами <b class="ka">15 см, 20 см і 30 см</b> чи з вимірами <b class="kb">45 см, 10 см, 18 см</b>?',
+  steps: ['Розбираємось', 'Ящик 1', 'Ящик 2', 'Відповідь'], worldR: 12,
+  build(K) {
+    const s = .26, X = {};
+    const g1 = new K.THREE.Group(), g2 = new K.THREE.Group(); K.root.add(g1); K.root.add(g2);
+    g1.position.set(-6.6, 0, 0); g2.position.set(3.6, 0, 0);
+    X.b1 = K.glassBox(g1, 20 * s, 30 * s, 15 * s, {ca: K.C.a, cb: K.C.a, cc: K.C.a});
+    X.b2 = K.glassBox(g2, 45 * s, 18 * s, 10 * s, {ca: K.C.b, cb: K.C.b, cc: K.C.b});
+    X.w1 = K.water(g1, 20 * s, 15 * s, 30 * s); X.w2 = K.water(g2, 45 * s, 10 * s, 18 * s);
+    X.l1 = K.label('a', K.V3(-6.6, 30 * s + 1.4, 0), '15 · 20 · 30', '1');
+    X.l2 = K.label('b', K.V3(3.6, 18 * s + 1.4, 0), '45 · 10 · 18', '2');
+    return X;
+  },
+  state(K, X, i) {
+    X.w1.setNow(0); X.w2.setNow(0);
+    X.l1.set(i >= 3 ? 'V = 9000 см³' : '15 · 20 · 30'); X.l2.set(i >= 4 ? 'V = 8100 см³' : '45 · 10 · 18');
+    K.formula(F('Місткість = об\'єм', i >= 3 && '<span class="ka">V₁ = 9000 см³</span>', i >= 4 && '<span class="kb">V₂ = 8100 см³</span>'));
+    if (i >= 5) { X.w1.setNow(30 * .26); X.w2.setNow(18 * .26); }
+  },
+  flow: [
+    {step: 1, kind: 'choice', say: 'Привіт! Що означає «більш місткий ящик»?', opts: [
+      {t: 'У нього більший об\'єм, у нього вміщується більше.', ok: true},
+      {t: 'Він довший за інший.', h: 'Довгий ящик може бути вузьким і низьким. Місткість - це об\'єм.'},
+      {t: 'У нього більше граней.', h: 'В обох ящиків по 6 граней. Порівнюємо об\'єми.'}]},
+    {step: 2, kind: 'choice', say: 'Об\'єм ящика - добуток трьох вимірів. Як рахувати об\'єм першого ящика?',
+      opts: [{t: 'V₁ = 15 · 20 · 30', ok: true}, {t: 'V₁ = 15 + 20 + 30', h: 'Сума вимірів - це не об\'єм. Об\'єм - добуток трьох вимірів.'}, {t: 'V₁ = 15 · 20', h: 'Це лише площа дна. Потрібна ще висота: помнож на 30.'}]},
+    {step: 2, kind: 'input', big: true, say: 'Обчисли об\'єм першого ящика. Підказка: спершу 15 · 20.',
+      fields: [{pre: 'V₁ = 15 {·} 20 {·} 30 =', post: 'см³', want: 9000, hints: {65: 'Ти додав виміри. Об\'єм - це добуток.', 300: '300 - це лише 15 · 20. Помнож ще на 30.'}, hint: '15 · 20 = 300, а 300 · 30 = ?'}],
+      ok(K, X) { X.l1.set('V = 9000 см³'); K.formula(F('Місткість = об\'єм', '<span class="ka">V₁ = 9000 см³</span>')); }},
+    {step: 3, kind: 'input', big: true, say: 'Тепер другий ящик. Рахуй по черзі: спершу перші два числа.',
+      fields: [{pre: 'V₂ = 45 {·} 10 {·} 18 =', post: 'см³', want: 8100, hints: {73: 'Ти додав виміри. Об\'єм - це добуток.', 450: '450 - це лише 45 · 10. Помнож ще на 18.'}, hint: '45 · 10 = 450, а 450 · 18 = ?'}],
+      ok(K, X) { X.l2.set('V = 8100 см³'); K.formula(F('Місткість = об\'єм', '<span class="ka">V₁ = 9000 см³</span>', '<span class="kb">V₂ = 8100 см³</span>')); }},
+    {step: 4, kind: 'choice', say: '9000 см³ чи 8100 см³: який ящик більш місткий?',
+      opts: [{t: 'Перший: 15 см, 20 см і 30 см.', ok: true}, {t: 'Другий: 45 см, 10 см і 18 см.', h: 'Другий довший, але 8100 менше за 9000.'}, {t: 'Однаково місткі.', h: '9000 і 8100 - різні числа. Порівняй їх.'}]}
+  ],
+  finishSay: 'Наливаємо воду в обидва ящики...',
+  finish(K, X, done) { X.w1.to(30 * .26, 3200); X.w2.to(18 * .26, 2900, () => done()); },
+  done: 'Перший ящик більш місткий: 9000 см³ більше за 8100 см³.',
+  solution: '1) V₁ = 15 · 20 · 30 = 9000 (см³).<br>2) V₂ = 45 · 10 · 18 = 8100 (см³).<br>3) 9000 > 8100.<br><b>Відповідь: ящик з вимірами 15 см, 20 см і 30 см.</b>',
+  recap: {1: 'Місткість - це об\'єм.', 2: 'V₁ = 15 · 20 · 30 = <b>9000</b> см³', 3: 'V₂ = 45 · 10 · 18 = <b>8100</b> см³', 4: '9000 > 8100, перший ящик місткіший.'},
+  ex: [
+    {t: 'Більш місткий той ящик, у якого більший об\'єм.', show(K, X) { T[667].state(K, X, 0); }},
+    {t: 'Об\'єм першого: V₁ = 15 · 20 · 30 = 300 · 30 = 9000 см³.', show(K, X) { T[667].state(K, X, 3); }},
+    {t: 'Об\'єм другого: V₂ = 45 · 10 · 18 = 450 · 18 = 8100 см³.', show(K, X) { T[667].state(K, X, 4); }},
+    {t: 'Порівнюємо: 9000 > 8100.', show(K, X) { T[667].state(K, X, 4); }},
+    {t: 'Перший ящик вміщує більше, хоч другий і довший.', show(K, X) { T[667].state(K, X, 4); K.later(500, () => T[667].finish(K, X, () => {})); }}
+  ]
+};
+
+// ---------------- 685: equal volumes, then the surface area ----------------
+T[685] = {
+  mod: 8, modName: 'Командний місток',
+  cond: 'Прямокутний паралелепіпед і куб мають рівні об\'єми. Знайдіть площу поверхні паралелепіпеда, якщо два його виміри дорівнюють <b class="ka">8 см</b> і <b class="kb">25 см</b>, а ребро куба - <b class="kc">10 см</b>.',
+  steps: ['Розбираємось', 'Об\'єм куба', 'Третій вимір', 'Поверхня'], worldR: 12,
+  build(K) {
+    const s = .4, X = {};
+    const g1 = new K.THREE.Group(), g2 = new K.THREE.Group(); K.root.add(g1); K.root.add(g2);
+    g1.position.set(-6.5, 0, 0); g2.position.set(3, 0, 0); X.g2 = g2;
+    X.cube = K.solidBox(g1, 10 * s, 10 * s, 10 * s, 0x5be37f);
+    X.lCube = K.label('c', K.V3(-6.5, 5.8, 0), 'ребро 10 см', 'куб');
+    X.box = K.solidBox(g2, 25 * s, 5 * s, 8 * s, 0xff9a3d); X.box.scale.y = .02; X.box.position.y = .02;
+    X.setH = k => { X.box.scale.y = Math.max(.02, k); X.box.position.y = 5 * s / 2 * Math.max(.02, k); };
+    X.lA = K.label('a', K.V3(3, -.4, 8 * s / 2 + 1.2), '25 см', 'a');
+    X.lB = K.label('b', K.V3(3 + 25 * s / 2 + 1.4, -.4, 0), '8 см', 'b');
+    X.lH = K.label('o', K.V3(3 + 25 * s / 2 + 1, 2.6, 8 * s / 2 + .8), '?', 'c');
+    return X;
+  },
+  state(K, X, i) {
+    X.setH(i >= 4 ? 1 : .02); X.lH.set(i >= 4 ? '5 см' : '?'); X.lCube.set(i >= 2 ? 'V = 1000 см³' : 'ребро 10 см');
+    K.formula(F('V куба = V паралелепіпеда', i >= 2 && '=V = 10 · 10 · 10 = 1000 см³', i >= 4 && '=c = 1000 : (8 · 25) = 5 см', i >= 6 && '=S = 2 · (200 + 40 + 125) = 730 см²'));
+  },
+  flow: [
+    {step: 1, kind: 'choice', say: 'Привіт! Що означає «рівні об\'єми»?', opts: [
+      {t: 'У куба й паралелепіпеда вміщується однаково кубиків по 1 см³.', ok: true},
+      {t: 'У них однакова площа поверхні.', h: 'Поверхня - це площа, а об\'єм - місткість. Рівні саме об\'єми.'},
+      {t: 'У них однакові всі ребра.', h: 'Тоді паралелепіпед був би таким самим кубом. А в нього виміри 8 см і 25 см.'}]},
+    {step: 2, kind: 'input', big: true, say: 'Спершу знайдемо об\'єм куба з ребром 10 см.',
+      fields: [{pre: 'V = 10 {·} 10 {·} 10 =', post: 'см³', want: 1000, hints: {30: 'Ти додав. Об\'єм куба - це добуток трьох ребер.', 100: '100 - це площа однієї грані: 10 · 10. Помнож ще на 10.'}, hint: '10 · 10 = 100, а 100 · 10 = ?'}],
+      ok(K, X) { X.lCube.set('V = 1000 см³'); K.formula(F('V куба = V паралелепіпеда', '=V = 10 · 10 · 10 = 1000 см³')); }},
+    {step: 3, kind: 'input', big: true, say: 'Об\'єм паралелепіпеда теж 1000 см³. Дно 8 · 25 = 200 см². Знайди третій вимір.',
+      fields: [{pre: 'c = 1000 {:} 200 =', post: 'см', want: 5, hints: {800: 'Ти відняв. Об\'єм ділимо на площу дна.', 40: '1000 : 25 = 40 - поділено лише на один вимір. Ділимо на 200.', 125: '1000 : 8 = 125 - поділено лише на один вимір. Ділимо на 200.'}, hint: 'Скільки разів 200 вміщується в 1000?'}],
+      ok(K, X) { K.anim(1400, k => X.setH(K.ease(k))); X.lH.set('5 см'); K.formula(F('V куба = V паралелепіпеда', '=V = 10 · 10 · 10 = 1000 см³', '=c = 1000 : (8 · 25) = 5 см')); }},
+    {step: 4, kind: 'input', say: 'Площа поверхні - це 6 граней, по 2 однакові. Знайди площі трьох різних граней.',
+      fields: [{pre: '8 {·} 25 =', post: 'см²', want: 200, hint: '8 · 25 = 8 · 20 + 8 · 5.'}, {pre: '8 {·} 5 =', post: 'см²', want: 40, hint: 'Помнож 8 на 5.'}, {pre: '25 {·} 5 =', post: 'см²', want: 125, hint: 'Помнож 25 на 5.'}]},
+    {step: 4, kind: 'input', big: true, say: 'Кожна з цих граней має пару. Знайди площу всієї поверхні.',
+      fields: [{pre: 'S = 2 {·} (200 + 40 + 125) =', post: 'см²', want: 730, hints: {365: '365 - це лише три грані. У кожної є пара, тож множимо на 2.', 600: '600 - це поверхня куба: 6 · 100. А питають про паралелепіпед.'}, hint: '200 + 40 + 125 = 365. А тепер помнож на 2.'}]}
+  ],
+  done: 'Площа поверхні паралелепіпеда - 730 см².',
+  solution: '1) V = 10 · 10 · 10 = 1000 (см³) - об\'єм куба і паралелепіпеда.<br>2) 1000 : (8 · 25) = 5 (см) - третій вимір.<br>3) S = 2 · (8 · 25 + 8 · 5 + 25 · 5) = 2 · 365 = 730 (см²).<br><b>Відповідь: 730 см².</b>',
+  recap: {1: 'Об\'єми куба і паралелепіпеда однакові.', 2: 'V = 10 · 10 · 10 = <b>1000</b> см³', 3: 'c = 1000 : 200 = <b>5</b> см', 4: 'S = 2 · (200 + 40 + 125) = <b>730</b> см²'},
+  ex: [
+    {t: 'Куб і паралелепіпед вміщують однаково: їхні об\'єми рівні.', show(K, X) { T[685].state(K, X, 0); }},
+    {t: 'Об\'єм куба: 10 · 10 · 10 = 1000 см³. Такий самий об\'єм у паралелепіпеда.', show(K, X) { T[685].state(K, X, 2); }},
+    {t: 'Дно паралелепіпеда 8 · 25 = 200 см². Висота: 1000 : 200 = 5 см.', show(K, X) { T[685].state(K, X, 2); X.lH.set('5 см'); K.anim(1400, k => X.setH(K.ease(k))); }},
+    {t: 'Три різні грані: 8 · 25 = 200, 8 · 5 = 40, 25 · 5 = 125. Разом 365 см².', show(K, X) { T[685].state(K, X, 4); }},
+    {t: 'Кожна грань має пару: S = 2 · 365 = 730 см².', show(K, X) { T[685].state(K, X, 6); }}
+  ]
+};
+
+// ---------------- 660: 1 dm³, 1 m³ in smaller units ----------------
+T[660] = {
+  mod: 6, modName: 'Резервуари води',
+  cond: '1) Скільки кубічних сантиметрів міститься в 1 дм³? 1 м³?<br>2) Скільки кубічних дециметрів міститься в 1 м³?',
+  steps: ['Розбираємось', '1 дм³', '1 м³ у дм³', '1 м³ у см³'],
+  build(K) {
+    const X = {}, G = () => { const g = new K.THREE.Group(); K.root.add(g); return g; };
+    X.gD = G(); X.gM = G();
+    K.glassBox(X.gD, 8, 8, 8);
+    X.cD = K.cubeSet(X.gD, 1000, .8, i => [-4 + .4 + .8 * (i % 10), .4 + .8 * Math.floor(i / 100), -4 + .4 + .8 * Math.floor((i % 100) / 10)], i => Math.floor(i / 100) % 2 ? 0x5cc0f5 : 0x8fe3ff);
+    X.dD = K.dimLine(X.gD, K.C.a, [-4, .25, 5.9], [4, .25, 5.9], [0, 1, 0], 10);
+    X.lD = K.label('a', K.V3(0, -.6, 6.8), '1 дм = 10 см', 'a');
+    K.glassBox(X.gM, 10, 10, 10, {ca: K.C.c, cb: K.C.c, cc: K.C.c});
+    X.cM = K.cubeSet(X.gM, 1000, 1, i => [-5 + .5 + (i % 10), .5 + Math.floor(i / 100), -5 + .5 + Math.floor((i % 100) / 10)], i => i === 0 ? 0xff8a2b : Math.floor(i / 100) % 2 ? 0x5cc0f5 : 0x8fe3ff);
+    X.dM = K.dimLine(X.gM, K.C.c, [-5, .25, 6.9], [5, .25, 6.9], [0, 1, 0], 10);
+    X.lM = K.label('c', K.V3(0, -.6, 7.8), '1 м = 10 дм', 'a');
+    X.lOne = K.label('o', K.V3(-4.5, 1.4, 5.5), '1 дм³ = 1000 см³');
+    X.scene = m => { X.gD.visible = m === 'd'; X.gM.visible = m === 'm'; X.lD.show(m === 'd'); X.lM.show(m === 'm'); X.lOne.show(m === 'm'); };
+    return X;
+  },
+  state(K, X, i) {
+    X.cD.hide(); X.cM.hide(); X.scene(i >= 3 ? 'm' : 'd');
+    if (i === 2) X.cD.set(1000, 0);
+    if (i >= 3) X.cM.set(1000, 0);
+    K.formula(F('Одиниці об\'єму', i >= 3 && '=1 дм³ = 1000 см³', i >= 4 && '=1 м³ = 1000 дм³', i >= 5 && '=1 м³ = 1 000 000 см³'));
+  },
+  flow: [
+    {step: 1, kind: 'choice', say: 'Привіт! Що таке 1 дм³?', opts: [
+      {t: 'Кубик з ребром 1 дм, тобто 10 см.', ok: true},
+      {t: 'Кубик з ребром 1 см.', h: 'Кубик з ребром 1 см - це 1 см³. А 1 дм³ має ребро 1 дм = 10 см.'},
+      {t: 'Квадрат зі стороною 1 дм.', h: 'Квадрат плоский: у нього площа, а не об\'єм. 1 дм³ - це кубик.'}]},
+    {step: 2, kind: 'action', say: s => s.count ? 'Шар лежить. Клади шари до самого верху.' : 'Заповнимо 1 дм³ кубиками по 1 см³. На дно лягає 10 рядів по 10 кубиків.',
+      btn: 'Покласти шар', all: 'Заповнити до верху', n: 10, countText: n => `Шарів: ${n}`,
+      run(K, X, n, all) { X.cD.set(100 * n, all ? 3 : 6); }},
+    {step: 2, kind: 'input', say: 'Кубик 1 дм³ повний. Скільки в ньому кубиків по 1 см³?', okHint: 'Так! 10 · 10 · 10 = 1000. Отже, 1 дм³ = 1000 см³.',
+      fields: [{pre: '1 дм³ =', post: 'см³', want: 1000, hints: {100: '100 - це лише один шар: 10 · 10. А шарів 10.', 30: 'Ти додав 10 + 10 + 10. Кубики рахуємо множенням.'}, hint: 'Один шар - 10 · 10 = 100 кубиків. Шарів 10.'}]},
+    {step: 3, kind: 'input', say: '1 м³ - це куб з ребром 1 м = 10 дм. Скільки в ньому кубів по 1 дм³?',
+      enter(K, X) { X.scene('m'); X.cD.hide(); X.cM.set(1000, 2); K.formula(F('Одиниці об\'єму', '=1 дм³ = 1000 см³')); },
+      fields: [{pre: '1 м³ =', post: 'дм³', want: 1000, hints: {100: '100 - це лише один шар: 10 · 10. Шарів теж 10.', 30: 'Ти додав. Рахуємо множенням: 10 · 10 · 10.'}, hint: 'Ребро 10 дм: 10 · 10 · 10 = ?'}],
+      ok(K) { K.formula(F('Одиниці об\'єму', '=1 дм³ = 1000 см³', '=1 м³ = 1000 дм³')); }},
+    {step: 4, kind: 'input', big: true, say: 'У 1 м³ - 1000 кубів по 1 дм³, а в кожному 1000 см³. Скільки см³ в 1 м³?',
+      fields: [{pre: '1 м³ =', post: 'см³', want: 1000000, max: 7, hints: {1000: '1000 см³ - лише в одному кубі 1 дм³. А таких кубів у 1 м³ - 1000.', 100000: 'Порахуй нулі: 1000 · 1000 = 1 000 000.', 10000: 'Порахуй нулі: 1000 · 1000 = 1 000 000.', 2000: 'Ти додав 1000 + 1000. А треба 1000 разів по 1000.'}, hint: 'Помнож 1000 на 1000.'}]}
+  ],
+  done: '1 дм³ = 1000 см³, 1 м³ = 1000 дм³ = 1 000 000 см³.',
+  solution: '1) 1 дм³ = 10 · 10 · 10 = 1000 см³.<br>1 м³ = 100 · 100 · 100 = 1 000 000 см³.<br>2) 1 м³ = 10 · 10 · 10 = 1000 дм³.<br><b>Відповідь: 1000 см³; 1 000 000 см³; 1000 дм³.</b>',
+  recap: {1: '1 дм³ - кубик з ребром 10 см.', 2: '1 дм³ = <b>1000</b> см³', 3: '1 м³ = <b>1000</b> дм³', 4: '1 м³ = <b>1 000 000</b> см³'},
+  ex: [
+    {t: '1 дм³ - це кубик з ребром 1 дм = 10 см.', show(K, X) { T[660].state(K, X, 0); }},
+    {t: 'На дно лягає 10 рядів по 10 кубиків по 1 см³: 100 кубиків. Шарів 10: 100 · 10 = 1000 см³.', show(K, X) { T[660].state(K, X, 0); K.later(700, () => X.cD.set(1000, 3)); }},
+    {t: '1 м³ - куб з ребром 1 м = 10 дм. У ньому 10 · 10 · 10 = 1000 кубів по 1 дм³.', show(K, X) { T[660].state(K, X, 3); X.cM.hide(); K.later(700, () => X.cM.set(1000, 2)); }},
+    {t: 'Кожен такий куб (оранжевий) - це 1000 см³.', show(K, X) { T[660].state(K, X, 4); }},
+    {t: '1 м³ = 1000 · 1000 = 1 000 000 см³.', show(K, X) { T[660].state(K, X, 5); }}
+  ]
+};
+
+// ---------------- 671: express in cm³ ----------------
+T[671] = {
+  mod: 6, modName: 'Резервуари води',
+  cond: 'Виразіть у кубічних сантиметрах: <b>62 дм³</b>; <b>520 000 мм³</b>; <b>78 дм³ 325 см³</b>; <b>56 дм³ 14 см³</b>.',
+  steps: ['Розбираємось', '62 дм³', '520 000 мм³', 'Мішані'], worldR: 12,
+  build(K) {
+    const X = {}, gD = new K.THREE.Group(), gN = new K.THREE.Group(); K.root.add(gD); K.root.add(gN);
+    gD.position.set(-5.5, 0, 0); gN.position.set(4, 0, 0);
+    K.glassBox(gD, 6, 6, 6);
+    X.cD = K.cubeSet(gD, 1000, .6, i => [-3 + .3 + .6 * (i % 10), .3 + .6 * Math.floor(i / 100), -3 + .3 + .6 * Math.floor((i % 100) / 10)], i => Math.floor(i / 100) % 2 ? 0x5cc0f5 : 0x8fe3ff);
+    X.lD = K.label('a', K.V3(-5.5, 7.4, 0), '1 дм³ = 1000 см³', 'дм³');
+    X.cN = K.cubeSet(gN, 62, 1.4, i => [-2.1 + 1.4 * (i % 4), .7 + 1.4 * Math.floor(i / 16), -2.1 + 1.4 * Math.floor((i % 16) / 4)], i => i % 2 ? 0xffb547 : 0xffd27a);
+    X.lN = K.label('o', K.V3(4, 7.4, 0), '62 дм³', '');
+    return X;
+  },
+  state(K, X, i) {
+    X.cD.set(1000, 0); X.cN.hide(); X.lN.show(false);
+    if (i >= 2) { X.cN.set(62, 0); X.lN.set('62 дм³ = 62 000 см³').show(); }
+    K.formula(F('1 дм³ = 1000 см³', '1 см³ = 1000 мм³', i >= 2 && '=62 дм³ = 62 000 см³', i >= 4 && '=520 000 мм³ = 520 см³'));
+  },
+  flow: [
+    {step: 1, kind: 'choice', say: 'Привіт! Скільки кубічних сантиметрів в 1 дм³?', opts: [
+      {t: '1000 см³', ok: true}, {t: '100 см³', h: '100 - це лише один шар кубиків: 10 · 10. А шарів 10.'}, {t: '10 см³', h: '10 кубиків - це лише один ряд. У 1 дм³ 10 шарів по 10 рядів по 10 кубиків.'}]},
+    {step: 2, kind: 'input', big: true, say: 'У кожному з 62 кубів по 1 дм³ - 1000 см³. Скільки це см³?',
+      enter(K, X) { X.cN.set(62, 25); X.lN.set('62 дм³').show(); },
+      fields: [{pre: '62 дм³ =', post: 'см³', want: 62000, hints: {620: '1 дм³ = 1000 см³, а не 100. Помнож 62 на 1000.', 6200: '1 дм³ = 1000 см³. Помнож 62 на 1000: допиши три нулі.', 1062: 'Ти додав. 62 рази по 1000 - це множення.'}, hint: 'Помнож 62 на 1000.'}],
+      ok(K, X) { X.lN.set('62 дм³ = 62 000 см³'); }},
+    {step: 3, kind: 'choice', say: '1 см = 10 мм. Скільки кубічних міліметрів в 1 см³?',
+      opts: [{t: '1000 мм³: 10 · 10 · 10', ok: true}, {t: '100 мм³', h: 'Це лише один шар 10 · 10. У кубику 10 шарів.'}, {t: '10 мм³', h: '10 - це лише ряд. Рахуємо 10 · 10 · 10.'}]},
+    {step: 3, kind: 'input', big: true, say: 'У кожному 1 см³ - 1000 мм³. Скільки см³ у 520 000 мм³?',
+      fields: [{pre: '520 000 мм³ =', post: 'см³', want: 520, hints: {52000: 'Ділимо на 1000, а не на 10: прибери три нулі.', 5200: 'Ділимо на 1000, а не на 100: прибери три нулі.'}, hint: 'Сантиметри більші, тож число стане меншим. Поділи 520 000 на 1000.'}],
+      ok(K) { K.formula(F('1 дм³ = 1000 см³', '1 см³ = 1000 мм³', '=62 дм³ = 62 000 см³', '=520 000 мм³ = 520 см³')); }},
+    {step: 4, kind: 'input', say: 'Переведи дм³ у см³ і додай решту см³.',
+      fields: [{pre: '78 дм³ 325 см³ =', post: 'см³', want: 78325, hints: {403: 'Ти додав 78 і 325. Спершу 78 дм³ = 78 000 см³.', 7825: '78 дм³ = 78 000 см³. А 78 000 + 325 = ?'}, hint: '78 дм³ = 78 000 см³. Додай 325.'},
+               {pre: '56 дм³ 14 см³ =', post: 'см³', want: 56014, hints: {5614: '56 дм³ = 56 000 см³. 56 000 + 14 = 56 014: нулі не губимо.', 70: 'Ти додав 56 і 14. Спершу 56 дм³ = 56 000 см³.', 56140: '56 000 + 14 = 56 014, а не 56 140.'}, hint: '56 дм³ = 56 000 см³. Додай 14.'}]}
+  ],
+  done: 'Усе переведено в кубічні сантиметри!',
+  solution: '62 дм³ = 62 000 см³;<br>520 000 мм³ = 520 см³;<br>78 дм³ 325 см³ = 78 325 см³;<br>56 дм³ 14 см³ = 56 014 см³.',
+  recap: {1: '1 дм³ = <b>1000</b> см³', 2: '62 дм³ = <b>62 000</b> см³', 3: '520 000 мм³ = <b>520</b> см³', 4: '78 325 см³ і 56 014 см³'},
+  ex: [
+    {t: '1 дм³ - кубик 10 × 10 × 10 см. У ньому 1000 кубиків по 1 см³.', show(K, X) { T[671].state(K, X, 0); X.cD.hide(); K.later(600, () => X.cD.set(1000, 3)); }},
+    {t: '62 дм³ - це 62 такі кубики: 62 · 1000 = 62 000 см³.', show(K, X) { T[671].state(K, X, 1); K.later(500, () => { X.cN.set(62, 25); X.lN.set('62 дм³ = 62 000 см³').show(); }); }},
+    {t: '1 см³ = 10 · 10 · 10 = 1000 мм³. Тож 520 000 мм³ = 520 000 : 1000 = 520 см³.', show(K, X) { T[671].state(K, X, 4); }},
+    {t: '78 дм³ 325 см³ = 78 000 + 325 = 78 325 см³.', show(K, X) { T[671].state(K, X, 4); }},
+    {t: '56 дм³ 14 см³ = 56 000 + 14 = 56 014 см³. Нулі між 56 і 14 не губимо.', show(K, X) { T[671].state(K, X, 4); }}
+  ]
+};
+
+// ---------------- 645: sum of all edges 28 → a + b + c ----------------
+T[645] = {
+  mod: 4, modName: 'Кабельний відсік', startAz: .55,
+  cond: 'Сума довжин усіх ребер прямокутного паралелепіпеда дорівнює <b>28 см</b>. Знайдіть суму довжин трьох його ребер, що мають спільну вершину.',
+  steps: ['Розбираємось', 'Ребра', 'Формула', 'Відповідь'],
+  build(K) {
+    const a = 11, b = 6, c = 7, X = {};
+    K.glassBox(K.root, a, c, b, {ca: K.C.steel, cb: K.C.steel, cc: K.C.steel});
+    const x = a / 2, z = b / 2, E = (p, q) => [K.V3(...p), K.V3(...q)];
+    X.groups = [
+      [E([-x, 0, z], [x, 0, z]), E([-x, 0, -z], [x, 0, -z]), E([-x, c, z], [x, c, z]), E([-x, c, -z], [x, c, -z])],
+      [E([x, 0, -z], [x, 0, z]), E([-x, 0, -z], [-x, 0, z]), E([x, c, -z], [x, c, z]), E([-x, c, -z], [-x, c, z])],
+      [E([x, 0, z], [x, c, z]), E([-x, 0, z], [-x, c, z]), E([x, 0, -z], [x, c, -z]), E([-x, 0, -z], [-x, c, -z])]
+    ].map((g, k) => g.map(([p, q]) => rod(K, p, q, [K.C.a, K.C.b, K.C.c][k], .34)));
+    X.lA = K.label('a', K.V3(0, -.7, z + 1.2), '?', 'a'); X.lB = K.label('b', K.V3(x + 1.5, -.7, 0), '?', 'b'); X.lC = K.label('c', K.V3(x + 1.4, c / 2, z + 1), '?', 'c');
+    X.corner = hlDot(K, K.V3(x, 0, z), HL);
+    X.lSum = K.label('o', K.V3(x + 2, -1.2, z + 2), 'a + b + c = 7 см'); X.lSum.show(false);
+    X.light = n => X.groups.forEach((g, k) => g.forEach(r => { r.visible = k < n; })); 
+    return X;
+  },
+  state(K, X, i) {
+    X.light(i >= 2 ? 3 : 0); X.corner.visible = i >= 5; X.lSum.show(i >= 5);
+    K.formula(F('Усі ребра: 28 см', i >= 4 && '=28 = 4 · (a + b + c)', i >= 5 && '=a + b + c = 7 см'));
+  },
+  flow: [
+    {step: 1, kind: 'choice', say: 'Привіт! Скільки ребер у прямокутного паралелепіпеда?', opts: [
+      {t: '12 ребер', ok: true}, {t: '8 ребер', h: '8 - це вершини, кутики. Ребер більше.'}, {t: '6 ребер', h: '6 - це грані. Ребра - це лінії між гранями.'}]},
+    {step: 2, kind: 'action', say: s => ['Обмотаємо всі ребра кабелем. Спершу ребра довжиною a.', 'Тепер ребра довжиною b.', 'І ребра довжиною c.'][Math.min(s.count, 2)],
+      btn: 'Прокласти кабель', n: 3, countText: n => `Кольорів: ${n} з 3`, run(K, X, n) { X.light(n); }},
+    {step: 2, kind: 'input', say: 'Кабель на всіх 12 ребрах. Скільки ребер кожного кольору?',
+      fields: [{pre: 'Ребер одного кольору:', post: '', want: 4, hints: {3: 'Порахуй жовті ребра ще раз: два знизу і два зверху.', 12: '12 - це всі ребра. А однакових за кольором - менше.'}, hint: 'Порахуй жовті ребра: два внизу, два вгорі.'}]},
+    {step: 3, kind: 'choice', say: 'Ребер кожної довжини - по 4. Як записати суму всіх ребер?',
+      opts: [{t: '28 = 4 · (a + b + c)', ok: true}, {t: '28 = 3 · (a + b + c)', h: 'Кожної довжини по 4 ребра, а не по 3.'}, {t: '28 = a · b · c', h: 'Добуток вимірів - це об\'єм. А 28 см - довжина кабелю.'}],
+      ok(K) { K.formula(F('Усі ребра: 28 см', '=28 = 4 · (a + b + c)')); }},
+    {step: 4, kind: 'input', big: true, say: 'Три ребра зі спільною вершиною - це a, b і c. Знайди їхню суму.',
+      fields: [{pre: 'a + b + c = 28 {:} 4 =', post: 'см', want: 7, hints: {24: 'Ти відняв 4. А 28 - це 4 однакові частини: ділимо.', 112: 'Ти помножив. 28 ділимо на 4.', 14: '28 : 2 = 14. Але частин 4, а не 2.'}, hint: '28 см - це 4 рази по (a + b + c). Поділи 28 на 4.'}],
+      ok(K, X) { X.corner.visible = true; X.lSum.show(); }}
+  ],
+  done: 'Сума трьох ребер зі спільною вершиною - 7 см. Кабель прокладено!',
+  solution: '1) У паралелепіпеда по 4 ребра довжиною a, b і c.<br>2) 28 = 4 · (a + b + c), тож a + b + c = 28 : 4 = 7 (см).<br><b>Відповідь: 7 см.</b>',
+  recap: {1: 'У паралелепіпеда <b>12</b> ребер.', 2: 'Ребер кожної довжини - по <b>4</b>.', 3: '28 = 4 · (a + b + c)', 4: 'a + b + c = <b>7 см</b>'},
+  ex: [
+    {t: 'У паралелепіпеда 12 ребер. Кабель обмотує всі, разом 28 см.', show(K, X) { T[645].state(K, X, 0); }},
+    {t: 'Ребра бувають трьох довжин: a, b і c. Кожної довжини по 4 ребра.', show(K, X) { T[645].state(K, X, 0); X.light(1); K.later(900, () => X.light(2)); K.later(1800, () => X.light(3)); }},
+    {t: 'Тож кабель - це 4 · (a + b + c) = 28 см.', show(K, X) { T[645].state(K, X, 4); }},
+    {t: 'a + b + c = 28 : 4 = 7 см.', show(K, X) { T[645].state(K, X, 4); K.formula(F('Усі ребра: 28 см', '=28 = 4 · (a + b + c)', '=a + b + c = 7 см')); }},
+    {t: 'Три ребра зі спільною вершиною - це саме a, b і c. Їхня сума 7 см.', show(K, X) { T[645].state(K, X, 5); }}
+  ]
+};
+
+// ---------------- 629: is 5 t of peas enough for a 500 × 400 m field ----------------
+// ---------------- plans: flat tasks drawn like the textbook picture (SVG on a drafting board) ----------------
+const SVGNS = 'http://www.w3.org/2000/svg';
+function plan(K, w, h) {
+  const box = document.createElement('div'); box.className = 'planbox';
+  const svg = document.createElementNS(SVGNS, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+  box.appendChild(svg); K.stage.appendChild(box);
+  // the board is exactly as big as its drawing: under the formula plate, left of Bit, as large as that space allows
+  const lay = () => {
+    const st = K.stage, sw = st.clientWidth, sh = st.clientHeight, fp = st.querySelector('.formula');
+    const top = (fp && fp.innerHTML ? fp.offsetTop + fp.offsetHeight : 0) + 10, aw = sw * .64 - 12, ah = sh - top - 12;
+    const sc = Math.max(.1, Math.min(aw / w, ah / h));
+    box.style.top = top + 'px'; box.style.width = w * sc + 'px'; box.style.height = h * sc + 'px';
+  };
+  K.stage.planLay = lay; addEventListener('resize', lay); if (window.ResizeObserver) new ResizeObserver(lay).observe(K.stage); lay();
+  const P = {svg,
+    el(tag, a, parent) { const e = document.createElementNS(SVGNS, tag); for (const k in a) e.setAttribute(k, a[k]); (parent || svg).appendChild(e); return e; },
+    g(parent) { return P.el('g', {}, parent); },
+    text(x, y, t, a, parent) { const e = P.el('text', Object.assign({x, y, 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'pt'}, a || {}), parent); e.textContent = t; return e; },
+    // a label on a dark plate with a coloured frame; lines is one string or several (stacked)
+    pill(x, y, lines, col, parent, fs = 20) {
+      const L = [].concat(lines), g = P.g(parent), r = P.el('rect', {rx: fs * .6, fill: 'rgba(8,14,30,.94)', stroke: col, 'stroke-width': 3}, g), tx = [];
+      const lay = () => { const wd = Math.max(...L.map(s => s.length)) * fs * .58 + 26, ht = L.length * fs * 1.25 + fs * .55;
+        r.setAttribute('x', x - wd / 2); r.setAttribute('y', y - ht / 2); r.setAttribute('width', wd); r.setAttribute('height', ht);
+        L.forEach((s, i) => { tx[i] = tx[i] || P.text(x, 0, '', {'font-size': fs}, g); tx[i].textContent = s; tx[i].setAttribute('y', y + (i - (L.length - 1) / 2) * fs * 1.25); }); };
+      lay(); g.set = s => { L.length = 0; L.push(...[].concat(s)); tx.forEach(t => { t.textContent = ''; }); lay(); }; return g;
+    },
+    // a measuring line with end ticks and an optional tick every `step`
+    dim(x1, y1, x2, y2, col, every, parent) {
+      const g = P.g(parent), v = x1 === x2, tk = 9;
+      P.el('line', {x1, y1, x2, y2, stroke: col, 'stroke-width': 4, 'stroke-linecap': 'round'}, g);
+      for (const [x, y] of [[x1, y1], [x2, y2]]) P.el('line', v ? {x1: x - tk, y1: y, x2: x + tk, y2: y} : {x1: x, y1: y - tk, x2: x, y2: y + tk}, g).setAttribute('style', `stroke:${col};stroke-width:4;stroke-linecap:round`);
+      g.marks = P.g(g);
+      if (every) { const n = Math.round((v ? y2 - y1 : x2 - x1) / every); for (let i = 1; i < n; i++) { const x = v ? x1 : x1 + i * every, y = v ? y1 + i * every : y1; P.el('line', v ? {x1: x - 6, y1: y, x2: x + 6, y2: y} : {x1: x, y1: y - 6, x2: x, y2: y + 6}, g.marks).setAttribute('style', `stroke:${col};stroke-width:3`); } }
+      return g;
+    },
+    show(e, v = true) { e.style.display = v ? '' : 'none'; }
+  };
+  return P;
+}
+
+// ---------------- 629: will 5 t of peas be enough for a 500 m × 400 m field (260 kg per hectare)? ----------------
+T[629] = {
+  mod: 5, modName: 'Обшивка станції', plan: true,
+  cond: 'Чи вистачить фермерці Поліні Працелюб 5 т гороху, щоб засіяти ним поле, яке має форму прямокутника зі сторонами <b class="ka">500 м</b> і <b class="kb">400 м</b>, якщо на 1 га землі треба висіяти <b>260 кг</b> гороху?',
+  steps: ['Розбираємось', 'Гектари', 'Горох', 'Відповідь'],
+  build(K) {
+    // field 500 × 400 m drawn 400 × 320: one hectare (100 m × 100 m) is an 80 px square
+    const P = plan(K, 660, 580), X = {P}, x0 = 130, y0 = 70, cell = 80, A = '#ffc531', B = '#38d6ff';
+    X.lHa = P.pill(330, 30, '1 клітинка = 1 га = 100 м × 100 м', '#c9d3df', null, 18);
+    P.el('rect', {x: x0, y: y0, width: 400, height: 320, rx: 8, fill: '#8a5a3c', stroke: '#2a1a10', 'stroke-width': 4});
+    X.tiles = [];
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 5; c++) {
+      const g = P.g();
+      P.el('rect', {x: x0 + c * cell + 4, y: y0 + r * cell + 4, width: cell - 8, height: cell - 8, rx: 8, fill: (r + c) % 2 ? '#3f9c52' : '#58b86a', stroke: '#1f4f2a', 'stroke-width': 2}, g);
+      g.num = P.text(x0 + c * cell + cell / 2, y0 + r * cell + cell / 2, String(r * 5 + c + 1), {'font-size': 30}, g);
+      g.kg = P.g(g); P.text(x0 + c * cell + cell / 2, y0 + r * cell + cell / 2 - 8, '260', {'font-size': 24}, g.kg); P.text(x0 + c * cell + cell / 2, y0 + r * cell + cell / 2 + 16, 'кг', {'font-size': 16}, g.kg);
+      X.tiles.push(g);
+    }
+    X.dA = P.dim(x0, 418, x0 + 400, 418, A, cell); X.lA = P.pill(330, 448, '500 м', A);
+    X.dB = P.dim(560, y0, 560, y0 + 320, B, cell); X.lB = P.pill(612, 230, '400 м', B);
+    X.lS = P.pill(330, 515, 'Є 5 т гороху', '#e9c46a');
+    // comparison: what is needed against what there is (5200 kg is 400 px)
+    X.bars = P.g(); const k = 400 / 5200;
+    P.el('rect', {x: x0, y: 490, width: 5200 * k, height: 30, rx: 8, fill: '#ff6b6b'}, X.bars); P.text(x0 + 200, 505, 'треба 5200 кг', {'font-size': 18}, X.bars);
+    P.el('rect', {x: x0, y: 530, width: 5000 * k, height: 30, rx: 8, fill: '#e9c46a'}, X.bars); P.text(x0 + 192, 545, 'є 5 т = 5000 кг', {'font-size': 18, style: 'fill:#2a1a00'}, X.bars);
+    X.gap = P.g(X.bars); P.el('rect', {x: x0 + 5000 * k, y: 530, width: 200 * k, height: 30, fill: 'none', stroke: '#ff6b6b', 'stroke-width': 3, 'stroke-dasharray': '5 4'}, X.gap);
+    P.pill(x0 + 400 + 62, 545, ['бракує', '200 кг'], '#ff6b6b', X.gap, 15);
+    X.show = (n, kg) => X.tiles.forEach((t, i) => { P.show(t, i < n); P.show(t.num, !kg); P.show(t.kg, !!kg); });
+    return X;
+  },
+  state(K, X, i) {
+    const P = X.P;
+    X.show(i >= 2 ? 20 : 0, i >= 4); P.show(X.lHa, i >= 1); P.show(X.dA.marks, i >= 1); P.show(X.dB.marks, i >= 1);
+    P.show(X.lS, i < 4); P.show(X.bars, i >= 4); P.show(X.gap, i >= 5);
+    K.formula(F('1 га = 10 000 м²', i >= 3 && '=Поле: 5 · 4 = 20 га', i >= 4 && '=Треба: 20 · 260 = 5200 кг'));
+  },
+  flow: [
+    {step: 1, kind: 'choice', say: 'Привіт! Що треба з\'ясувати в задачі?', ok(K, X) { const P = X.P; P.show(X.lHa); P.show(X.dA.marks); P.show(X.dB.marks); }, opts: [
+      {t: 'Чи вистачить 5 т гороху, щоб засіяти все поле.', ok: true},
+      {t: 'Скільки гороху залишиться після сівби.', h: 'Може статися, що нічого не залишиться. Спершу треба дізнатися, чи гороху взагалі вистачить.'},
+      {t: 'Лише площу поля.', h: 'Площа - тільки крок до відповіді. Питають, чи вистачить гороху.'}]},
+    {step: 2, kind: 'action', say: s => s.count ? 'Ряд розмічено. Розміть усе поле.' : '1 га - це квадрат 100 м × 100 м. Розміть поле на гектари, ряд за рядом.',
+      btn: 'Розмітити ряд', all: 'Розмітити все поле', n: 4, countText: n => `Рядів: ${n}`,
+      run(K, X, n, all, from = n - 1) { for (let i = 5 * from; i < 5 * n; i++) { const t = X.tiles[i]; X.P.show(t, false); K.later(90 * (i - 5 * from), () => X.P.show(t)); } }},
+    {step: 2, kind: 'input', say: 'Поле розмічено. Скільки гектарів займає поле?', okHint: 'Так! 500 м - це 5 разів по 100 м, 400 м - 4 рази. 5 · 4 = 20 га.',
+      fields: [{pre: 'Площа поля:', post: 'га', want: 20, hints: {9: 'Ти додав 5 + 4. На полі 4 ряди по 5 гектарів.', 200000: 'Це квадратні метри: 500 · 400. В 1 га - 10 000 м², тож поділи на 10 000.', 2000: 'В 1 га - 10 000 м². 200 000 : 10 000 = ?'}, hint: 'Порахуй зелені квадрати: 4 ряди по 5.'}]},
+    {step: 3, kind: 'input', big: true, say: 'На кожен гектар - 260 кг гороху. Скільки гороху треба на все поле?', enter(K, X) { X.show(20, true); },
+      fields: [{pre: '20 {·} 260 =', post: 'кг', want: 5200, hints: {280: 'Ти додав. На кожен з 20 гектарів - по 260 кг: множимо.', 520: '260 · 2 = 520. А гектарів 20: помнож ще на 10.'}, hint: '260 · 2 = 520, а 260 · 20 = 520 · 10.'}],
+      ok(K, X) { X.P.show(X.lS, false); X.P.show(X.bars); K.formula(F('1 га = 10 000 м²', '=Поле: 5 · 4 = 20 га', '=Треба: 20 · 260 = 5200 кг')); }},
+    {step: 4, kind: 'choice', say: 'Є 5 т = 5000 кг гороху, а треба 5200 кг. Чи вистачить?', ok(K, X) { X.P.show(X.gap); },
+      opts: [{t: 'Не вистачить: бракує 200 кг.', ok: true}, {t: 'Вистачить, і ще залишиться 200 кг.', h: 'Треба 5200 кг, а є лише 5000 кг. Порівняй смужки на кресленні.'}, {t: 'Вистачить рівно.', h: '5000 і 5200 - різні числа. Порівняй смужки на кресленні.'}]}
+  ],
+  done: 'Не вистачить: треба 5200 кг гороху, а є 5000 кг.',
+  solution: '1) 500 м = 5 · 100 м, 400 м = 4 · 100 м, тож площа поля 5 · 4 = 20 (га).<br>2) 260 · 20 = 5200 (кг) - стільки гороху треба.<br>3) 5 т = 5000 кг, 5000 < 5200.<br><b>Відповідь: не вистачить.</b>',
+  recap: {1: 'Чи вистачить 5 т гороху на все поле.', 2: 'Поле - <b>20 га</b>.', 3: 'Треба 20 · 260 = <b>5200 кг</b>.', 4: '5000 кг < 5200 кг: не вистачить.'},
+  ex: [
+    {t: '1 га - квадрат 100 м × 100 м, тобто 10 000 м².', show(K, X) { T[629].state(K, X, 1); X.show(1); }},
+    {t: 'Уздовж 500 м вміщується 5 таких квадратів, уздовж 400 м - 4. Поле: 5 · 4 = 20 га.', show(K, X) { T[629].state(K, X, 1); K.anim(1600, k => X.show(Math.round(20 * k))); }},
+    {t: 'На кожен гектар - 260 кг: 260 · 20 = 5200 кг гороху.', show(K, X) { T[629].state(K, X, 3); X.show(20, true); }},
+    {t: 'У фермерки 5 т = 5000 кг гороху.', show(K, X) { T[629].state(K, X, 4); }},
+    {t: '5000 < 5200, тож гороху не вистачить: бракує 200 кг.', show(K, X) { T[629].state(K, X, 5); }}
+  ]
+};
+
+// ---------------- 630: tiles 15 cm for a wall 4 m 50 cm × 3 m: are 15 boxes of 40 enough? ----------------
+T[630] = {
+  mod: 5, modName: 'Обшивка станції', plan: true,
+  cond: 'Батько вирішив обкласти кахлем стіну кухні, довжина якої дорівнює <b class="ka">4 м 50 см</b>, а висота - <b class="kc">3 м</b>. Чи вистачить йому 15 ящиків кахлю, якщо одна плитка має форму квадрата зі стороною <b>15 см</b>, а в одному ящику міститься <b>40 плиток</b>?',
+  steps: ['Розбираємось', 'Ряди', 'Усього', 'Відповідь'],
+  build(K) {
+    // wall 450 × 300 cm drawn at 0.8 px per cm: one tile (15 cm) is 12 px; rows are laid from the floor up
+    const P = plan(K, 660, 560), X = {P}, x0 = 150, y0 = 50, s = 12, A = '#ffc531', Cc = '#5be37f';
+    X.lT = P.pill(330, 22, 'плитка - квадрат 15 см × 15 см', '#8fd3ff', null, 17);
+    P.el('rect', {x: x0, y: y0, width: 360, height: 240, fill: '#cfd8e6', stroke: '#5d6b80', 'stroke-width': 4});
+    X.tiles = []; const tg = P.g();
+    for (let i = 0; i < 600; i++) { const c = i % 30, r = Math.floor(i / 30); X.tiles.push(P.el('rect', {x: x0 + c * s + .8, y: y0 + 240 - (r + 1) * s + .8, width: s - 1.6, height: s - 1.6, rx: 2, fill: (c + r) % 2 ? '#2f86e8' : '#8fd3ff'}, tg)); }
+    X.dA = P.dim(x0, 312, x0 + 360, 312, A); X.lA = P.pill(330, 340, '4 м 50 см = 450 см', A, null, 18);
+    X.dC = P.dim(530, y0, 530, y0 + 240, Cc); X.lC = P.pill(596, 170, ['3 м =', '300 см'], Cc, null, 18);
+    X.lRow = P.pill(330, y0 + 240 - s - 22, '30 плиток у ряду', '#8fd3ff', null, 16);
+    X.lRows = P.pill(80, 170, ['20', 'рядів'], '#8fd3ff', null, 18);
+    // 15 boxes of 40 tiles
+    X.crates = P.g();
+    for (let k = 0; k < 15; k++) { const x = 30 + k * 40; P.el('rect', {x, y: 378, width: 34, height: 34, rx: 6, fill: '#c8915a', stroke: '#5a3a1a', 'stroke-width': 2}, X.crates); P.text(x + 17, 395, '40', {'font-size': 15, style: 'fill:#2a1500'}, X.crates); }
+    X.lBox = P.pill(330, 445, '15 ящиків по 40 плиток', '#e9c46a', null, 18);
+    X.lHave = P.pill(330, 492, 'є 15 · 40 = 600 плиток', '#e9c46a', null, 18);
+    X.lNeed = P.pill(330, 535, 'треба 600 = є 600: вистачить', '#5be37f', null, 18);
+    X.set = (n, dly) => X.tiles.forEach((t, i) => { if (i >= n) { t.style.display = 'none'; return; } if (!dly || t.style.display !== 'none') { t.style.display = ''; return; }
+      K.later(dly * (n > 30 ? Math.floor(i / 30) : i), () => { t.style.display = ''; }); });
+    return X;
+  },
+  state(K, X, i) {
+    const P = X.P;
+    X.set(i === 2 ? 30 : i >= 3 ? 600 : 0); P.show(X.lRow, i === 2); P.show(X.lRows, i >= 3); P.show(X.lHave, i >= 5); P.show(X.lNeed, i >= 6);
+    K.formula(F('Плитка: 15 см × 15 см', i >= 2 && '=У ряду: 450 : 15 = 30', i >= 3 && '=Рядів: 300 : 15 = 20', i >= 4 && '=Треба: 30 · 20 = 600', i >= 5 && '=Є: 15 · 40 = 600'));
+  },
+  flow: [
+    {step: 1, kind: 'choice', say: 'Привіт! Що треба з\'ясувати в задачі?', opts: [
+      {t: 'Чи вистачить 15 ящиків кахлю на всю стіну.', ok: true},
+      {t: 'Скільки ящиків залишиться.', h: 'Може, нічого не залишиться. Спершу дізнаймося, чи плиток вистачить.'},
+      {t: 'Яка площа однієї плитки.', h: 'Плитку ми знаємо: 15 см на 15 см. Питають, чи вистачить ящиків на стіну.'}]},
+    {step: 2, kind: 'input', big: true, say: 'Стіна завдовжки 4 м 50 см = 450 см. Скільки плиток по 15 см ляже в один ряд?',
+      fields: [{pre: '450 {:} 15 =', post: 'плиток', want: 30, hints: {3: '4 м 50 см - це 450 см. 450 : 15 - більше, ніж 3.', 435: 'Ти відняв. Плитки кладемо одна за одною: ділимо 450 на 15.', 6750: 'Ти помножив. Треба дізнатися, скільки разів 15 см вміщується в 450 см: ділимо.'}, hint: '15 · 3 = 45, тож 15 · 30 = 450.'}],
+      ok(K, X) { X.set(30, 40); X.P.show(X.lRow); }},
+    {step: 2, kind: 'input', big: true, say: 'Ряд готовий. Стіна заввишки 3 м = 300 см. Скільки рядів до стелі?',
+      fields: [{pre: '300 {:} 15 =', post: 'рядів', want: 20, hints: {2: '3 м - це 300 см, а не 30 см. 300 : 15 = ?', 285: 'Ти відняв. Ряди кладемо один на одного: ділимо 300 на 15.', 4500: 'Ти помножив. Скільки разів 15 см вміщується в 300 см? Ділимо.'}, hint: '15 · 2 = 30, тож 15 · 20 = 300.'}],
+      ok(K, X) { X.set(600, 90); X.P.show(X.lRow, false); X.P.show(X.lRows); }},
+    {step: 3, kind: 'input', big: true, say: 'Уся стіна в плитці. Скільки плиток треба?',
+      fields: [{pre: '30 {·} 20 =', post: 'плиток', want: 600, hints: {50: 'Ти додав 30 + 20. 20 рядів по 30 плиток - це множення.', 60: 'Перевір нулі: 30 · 20 = 3 · 2 · 100.'}, hint: '3 · 2 = 6, а тепер допиши два нулі.'}]},
+    {step: 4, kind: 'input', big: true, say: 'У 15 ящиках по 40 плиток. Скільки плиток у всіх ящиках?',
+      fields: [{pre: '15 {·} 40 =', post: 'плиток', want: 600, hints: {55: 'Ти додав. 15 ящиків по 40 плиток - це множення.'}, hint: '15 · 4 = 60. А 15 · 40 у 10 разів більше.'}],
+      ok(K, X) { X.P.show(X.lHave); K.formula(F('Плитка: 15 см × 15 см', '=У ряду: 450 : 15 = 30', '=Рядів: 300 : 15 = 20', '=Треба: 30 · 20 = 600', '=Є: 15 · 40 = 600')); }},
+    {step: 4, kind: 'choice', say: 'Треба 600 плиток, у ящиках теж 600. Чи вистачить кахлю?', ok(K, X) { X.P.show(X.lNeed); },
+      opts: [{t: 'Вистачить: плиток рівно стільки, скільки треба.', ok: true}, {t: 'Не вистачить.', h: 'Треба 600 плиток, і в ящиках 600. Порівняй ці числа.'}, {t: 'Вистачить, і ще залишиться 5 ящиків.', h: 'Усі 600 плиток підуть на стіну, зайвих не буде.'}]}
+  ],
+  done: 'Вистачить: треба 600 плиток, і в ящиках рівно 600.',
+  solution: '1) 4 м 50 см = 450 см, 450 : 15 = 30 (плиток) - в одному ряду.<br>2) 3 м = 300 см, 300 : 15 = 20 (рядів).<br>3) 30 · 20 = 600 (плиток) - треба.<br>4) 15 · 40 = 600 (плиток) - є.<br><b>Відповідь: вистачить.</b>',
+  recap: {1: 'Чи вистачить 15 ящиків на стіну.', 2: '<b>30</b> плиток у ряду, <b>20</b> рядів.', 3: 'Треба 30 · 20 = <b>600</b> плиток.', 4: 'Є 15 · 40 = 600: вистачить.'},
+  ex: [
+    {t: 'Стіна 450 см на 300 см. Плитка - квадрат 15 см на 15 см.', show(K, X) { T[630].state(K, X, 0); }},
+    {t: 'В один ряд лягає 450 : 15 = 30 плиток.', show(K, X) { T[630].state(K, X, 0); X.P.show(X.lRow); K.later(600, () => X.set(30, 40)); }},
+    {t: 'Рядів до стелі 300 : 15 = 20. Разом 30 · 20 = 600 плиток.', show(K, X) { T[630].state(K, X, 2); K.later(600, () => { X.P.show(X.lRow, false); X.P.show(X.lRows); X.set(600, 90); }); }},
+    {t: 'У 15 ящиках по 40 плиток: 15 · 40 = 600 плиток.', show(K, X) { T[630].state(K, X, 5); }},
+    {t: '600 = 600, тож кахлю вистачить рівно на всю стіну.', show(K, X) { T[630].state(K, X, 6); }}
+  ]
+};
+
+// ---------------- the box MNKPEFST of fig. 178 (9 × 5 × 6 cm), for 633 and 635 ----------------
+function box178(K) {
+  const k = 1.3, X = boxScene(K, {a: 9 * k, b: 5 * k, c: 6 * k, la: '9 см', lb: '5 см', lc: '6 см', box: {opacity: .18, ca: 0x9fb0c8, cb: 0x9fb0c8, cc: 0x9fb0c8}});
+  X.P = corners(K, 9 * k, 5 * k, 6 * k, ['M', 'P', 'T', 'E', 'N', 'K', 'S', 'F']);
+  X.V = vLabels(K, X.P, 3 * k);
+  const faces = {}, rods = {}, cols = {o: K.C.org};
+  X.face = (name, col = HL) => { const key = name + col; if (!faces[key]) faces[key] = hlFace(K, name.split('').map(n => X.P[n]), col, col === HL); faces[key].visible = true; return faces[key]; };
+  X.edge = (name, col = HL) => { const key = name + col; if (!rods[key]) rods[key] = hlRod(K, X.P[name[0]], X.P[name[1]], col, col === HL ? .3 : .26, col === HL); rods[key].visible = true; return rods[key]; };
+  X.vtx = hlDot(K, X.P.K, HL);
+  X.clear = () => { for (const f of Object.values(faces)) f.visible = false; for (const r of Object.values(rods)) r.visible = false; X.vtx.visible = false; };
+  X.centre = name => name.split('').reduce((s, n) => s.add(X.P[n]), K.V3(0, 0, 0)).multiplyScalar(.25);
+  return X;
+}
+
+// ---------------- 633: name edges and faces of MNKPEFST ----------------
+T[633] = {
+  mod: 2, modName: 'Лабораторія деталей', startAz: .42, startPolar: 1.15,
+  cond: 'На рисунку зображено прямокутний паралелепіпед MNKPEFST. Назвіть: 1) ребра, які є сторонами грані EFST; 2) грані, яким належить вершина K; 3) ребра, які дорівнюють ребру NK; 4) грані, які мають спільне ребро ME; 5) грань, яка дорівнює грані PTSK.',
+  steps: ['Грань EFST', 'Вершина K', 'Ребра', 'Рівні грані'],
+  build: K => box178(K),
+  state(K, X) { X.clear(); K.formula(F('<span class="ltr">MNKPEFST</span>', 'Знизу: M, N, K, P', 'Зверху: E, F, S, T')); },
+  flow: [
+    {step: 1, kind: 'choice', say: 'Привіт! Знайди верхню грань EFST - вона блимає рожевим. Які ребра є її сторонами?',
+      enter(K, X) { X.clear(); X.face('EFST'); }, ok(K, X) { ['EF', 'FS', 'ST', 'TE'].forEach(e => X.edge(e, OKC)); },
+      opts: [{t: 'EF, FS, ST, TE', ok: true}, {t: 'EM, FN, SK, TP', h: 'Ці ребра йдуть від грані EFST униз. Вони не лежать на ній.'}, {t: 'MN, NK, KP, PM', h: 'Це сторони нижньої грані MNKP. А EFST - верхня.'}]},
+    {step: 2, kind: 'choice', say: 'Знайди вершину K - вона блимає рожевим. Яким граням вона належить? Поверни паралелепіпед, щоб побачити.',
+      enter(K, X) { X.clear(); X.vtx.visible = true; }, ok(K, X) { ['MNKP', 'NFSK', 'PTSK'].forEach(f => X.face(f, OKC)); },
+      opts: [{t: 'MNKP, NFSK, PTSK', ok: true}, {t: 'MNKP, EFST, PTSK', h: 'EFST - верхня грань, вершини K у ній немає. K - внизу.'}, {t: 'NFSK, MEFN, PTSK', h: 'MEFN - ліва грань, вона далеко від K. Подивись на нижню грань.'}]},
+    {step: 3, kind: 'choice', say: 'Знайди ребро NK - воно блимає рожевим, його довжина 9 см. Які ребра дорівнюють йому?',
+      enter(K, X) { X.clear(); X.edge('NK'); }, ok(K, X) { ['MP', 'ET', 'FS'].forEach(e => X.edge(e, OKC)); },
+      opts: [{t: 'MP, ET, FS', ok: true}, {t: 'NF, KS, PT', h: 'Це вертикальні ребра, вони по 6 см. А NK - 9 см.'}, {t: 'NM, KP, ST', h: 'Це ребра по 5 см. А NK - 9 см.'}]},
+    {step: 3, kind: 'choice', say: 'Знайди ребро ME - воно блимає рожевим. Які грані мають спільне ребро ME?',
+      enter(K, X) { X.clear(); X.edge('ME'); }, ok(K, X) { X.face('MPTE', OKC); X.face('MEFN', OKC); },
+      opts: [{t: 'MPTE і MEFN', ok: true}, {t: 'MNKP і EFST', h: 'Це нижня і верхня грані. Ребро ME з\'єднує їх, але не лежить на них.'}, {t: 'PTSK і NFSK', h: 'Ці грані з іншого боку. На них немає ні M, ні E.'}]},
+    {step: 4, kind: 'choice', say: 'Знайди праву грань PTSK - вона блимає рожевим. Яка грань дорівнює їй?',
+      enter(K, X) { X.clear(); X.face('PTSK'); }, ok(K, X) { X.face('MEFN', OKC); },
+      opts: [{t: 'MEFN', ok: true}, {t: 'MNKP', h: 'MNKP - нижня грань 9 × 5 см. А PTSK - бічна, 5 × 6 см.'}, {t: 'EFST', h: 'EFST - верхня грань 9 × 5 см. Рівна PTSK - протилежна їй, ліва грань.'}]}
+  ],
+  done: 'Усі ребра й грані названо правильно!',
+  solution: '1) EF, FS, ST, TE.<br>2) MNKP, NFSK, PTSK.<br>3) MP, ET, FS.<br>4) MPTE і MEFN.<br>5) MEFN.',
+  recap: {1: 'EF, FS, ST, TE', 2: 'MNKP, NFSK, PTSK', 3: 'MP, ET, FS; грані MPTE і MEFN', 4: 'MEFN'},
+  ex: [
+    {t: 'Нижня грань - MNKP, верхня - EFST. Ребра ME, PT, KS, NF з\'єднують їх.', show(K, X) { X.clear(); X.face('MNKP', OKC); X.face('EFST'); }},
+    {t: 'Сторони грані EFST - ребра EF, FS, ST і TE.', show(K, X) { X.clear(); X.face('EFST'); ['EF', 'FS', 'ST', 'TE'].forEach(e => X.edge(e, OKC)); }},
+    {t: 'Вершина K - кутик. У кутику сходяться три грані: MNKP, NFSK і PTSK.', show(K, X) { X.clear(); X.vtx.visible = true; ['MNKP', 'NFSK', 'PTSK'].forEach(f => X.face(f, OKC)); }},
+    {t: 'Рівні ребра паралельні: NK = MP = ET = FS = 9 см. Ребро ME - спільне для MPTE і MEFN.', show(K, X) { X.clear(); X.edge('NK'); ['MP', 'ET', 'FS'].forEach(e => X.edge(e, OKC)); }},
+    {t: 'Протилежні грані рівні: PTSK = MEFN.', show(K, X) { X.clear(); X.face('PTSK'); X.face('MEFN', OKC); }}
+  ]
+};
+
+// ---------------- 635: face areas, surface, edges of the same box ----------------
+T[635] = {
+  mod: 5, modName: 'Обшивка станції', startAz: .42, startPolar: 1.15,
+  cond: 'Виміри прямокутного паралелепіпеда MNKPEFST дорівнюють <b class="ka">9 см</b>, <b class="kb">5 см</b> і <b class="kc">6 см</b>. Обчисліть: 1) площу грані MNKP; 2) площу грані NFSK; 3) площу поверхні паралелепіпеда; 4) суму довжин усіх його ребер.',
+  steps: ['Грань MNKP', 'Грань NFSK', 'Поверхня', 'Ребра'],
+  build(K) {
+    const X = box178(K);
+    X.aL = {MNKP: K.label('o', X.centre('MNKP').add(K.V3(0, .2, 0)), '45 см²'), NFSK: K.label('o', X.centre('NFSK'), '54 см²'), PTSK: K.label('o', X.centre('PTSK').add(K.V3(.4, 0, 0)), '30 см²')};
+    return X;
+  },
+  state(K, X, i) {
+    X.clear(); for (const k in X.aL) X.aL[k].show(false);
+    if (i >= 1) { X.face('MNKP', OKC); X.aL.MNKP.show(); }
+    if (i >= 2) { X.face('NFSK', OKC); X.aL.NFSK.show(); }
+    if (i >= 3) { X.face('PTSK', OKC); X.aL.PTSK.show(); }
+    K.formula(F('S = a · b', i >= 1 && 'MNKP: 9 · 5 = 45', i >= 2 && 'NFSK: 9 · 6 = 54', i >= 3 && 'PTSK: 5 · 6 = 30', i >= 4 && '=S = 258 см²', i >= 5 && '=Ребра: 80 см'));
+  },
+  flow: [
+    {step: 1, kind: 'input', big: true, say: 'Привіт! Знайди нижню грань MNKP - вона блимає рожевим. Це прямокутник 9 см × 5 см. Яка її площа?', enter(K, X) { X.face('MNKP'); },
+      fields: [{pre: 'S = 9 {·} 5 =', post: 'см²', want: 45, hints: {14: 'Ти додав. Площа прямокутника - добуток сторін.', 28: '28 см - це периметр. А площа - 9 · 5.'}, hint: 'Помнож 9 на 5.'}],
+      ok(K, X) { T[635].state(K, X, 1); }},
+    {step: 2, kind: 'input', big: true, say: 'Знайди задню грань NFSK - вона блимає рожевим. Це 9 см × 6 см. Яка її площа?', enter(K, X) { X.face('NFSK'); },
+      fields: [{pre: 'S = 9 {·} 6 =', post: 'см²', want: 54, hints: {15: 'Ти додав. Площа - добуток сторін.', 30: '30 см - це периметр. А площа - 9 · 6.'}, hint: 'Помнож 9 на 6.'}],
+      ok(K, X) { T[635].state(K, X, 2); }},
+    {step: 3, kind: 'input', big: true, say: 'Знайди праву грань PTSK - вона блимає рожевим. Це 5 см × 6 см. Яка її площа?', enter(K, X) { X.face('PTSK'); },
+      fields: [{pre: 'S = 5 {·} 6 =', post: 'см²', want: 30, hints: {11: 'Ти додав. Площа - добуток сторін.', 22: '22 см - це периметр. А площа - 5 · 6.'}, hint: 'Помнож 5 на 6.'}],
+      ok(K, X) { T[635].state(K, X, 3); }},
+    {step: 3, kind: 'input', big: true, say: 'Граней 6, і кожна має рівну протилежну. Знайди площу поверхні.',
+      fields: [{pre: 'S = 2 {·} (45 + 54 + 30) =', post: 'см²', want: 258, hints: {129: '129 - це лише три грані. У кожної є рівна пара: множимо на 2.'}, hint: '45 + 54 + 30 = 129. А тепер помнож на 2.'}]},
+    {step: 4, kind: 'input', big: true, say: 'Ребер 12: по 4 довжиною 9 см, 5 см і 6 см. Знайди суму довжин усіх ребер.',
+      enter(K, X) { X.clear(); for (const k in X.aL) X.aL[k].show(false); ['MP', 'NK', 'ET', 'FS'].forEach(e => X.edge(e, K.C.a)); ['PK', 'MN', 'TS', 'EF'].forEach(e => X.edge(e, K.C.b)); ['ME', 'PT', 'KS', 'NF'].forEach(e => X.edge(e, K.C.c)); },
+      fields: [{pre: '4 {·} (9 + 5 + 6) =', post: 'см', want: 80, hints: {20: '20 см - лише три ребра. Кожної довжини по 4 ребра.', 60: 'Ребер кожної довжини 4, а не 3.'}, hint: '9 + 5 + 6 = 20. А тепер помнож на 4.'}]}
+  ],
+  done: 'Паралелепіпед обшито: S = 258 см², ребра - 80 см.',
+  solution: '1) S(MNKP) = 9 · 5 = 45 (см²).<br>2) S(NFSK) = 9 · 6 = 54 (см²).<br>3) S = 2 · (45 + 54 + 5 · 6) = 2 · 129 = 258 (см²).<br>4) 4 · (9 + 5 + 6) = 80 (см).',
+  recap: {1: 'S(MNKP) = <b>45 см²</b>', 2: 'S(NFSK) = <b>54 см²</b>', 3: 'S = 2 · 129 = <b>258 см²</b>', 4: 'Ребра: <b>80 см</b>'},
+  ex: [
+    {t: 'Нижня грань MNKP - прямокутник 9 × 5: її площа 45 см².', show(K, X) { T[635].state(K, X, 1); }},
+    {t: 'Задня грань NFSK - 9 × 6 = 54 см². Права PTSK - 5 × 6 = 30 см².', show(K, X) { T[635].state(K, X, 3); }},
+    {t: 'Протилежні грані рівні: верхня = нижня, передня = задня, ліва = права.', show(K, X) { T[635].state(K, X, 3); X.face('EFST'); X.face('MPTE'); X.face('MEFN'); }},
+    {t: 'S = 2 · (45 + 54 + 30) = 2 · 129 = 258 см².', show(K, X) { T[635].state(K, X, 4); }},
+    {t: 'Ребер 12: по 4 довжиною 9, 5 і 6 см. 4 · (9 + 5 + 6) = 80 см.', show(K, X) { T[635].state(K, X, 5); T[635].flow[4].enter(K, X); }}
+  ]
+};
+
+// ---------------- 634: the ladybug on a face of cube ABCDMNKP ----------------
+T[634] = {
+  mod: 1, modName: 'Шлюз фігур', startAz: .42, startPolar: 1.15,
+  cond: 'На грані куба сидить сонечко. Назвіть грань куба, на якій воно сидить, якщо ви: 1) бачите сонечко; 2) не бачите його.',
+  steps: ['Розбираємось', 'Бачимо', 'Не бачимо', 'Відповідь'],
+  build(K) {
+    const e = 8, X = {};
+    // the faces take no shadows, or the edge bars would throw dark stripes across them
+    K.solidBox(K.root, e - .3, e - .3, e - .3, 0x8fb3e0, {r: .05, y: .15, line: 0}).receiveShadow = false;
+    K.glassBox(K.root, e, e, e, {ca: 0x41526e, cb: 0x41526e, cc: 0x41526e, edge: .4, opacity: 0});
+    X.P = corners(K, e, e, e, ['A', 'D', 'P', 'M', 'B', 'C', 'K', 'N']);
+    X.V = vLabels(K, X.P, e / 2);
+    dashedEdges(K, X.P, e / 2, [['A', 'D'], ['D', 'C'], ['C', 'B'], ['B', 'A'], ['M', 'P'], ['P', 'K'], ['K', 'N'], ['N', 'M'], ['A', 'M'], ['D', 'P'], ['C', 'K'], ['B', 'N']]);
+    X.bug = ladybug(K);
+    X.onTop = () => X.bug.place(K.V3(.5, e + .05, -.5), K.V3(0, 1, 0));
+    X.onLeft = () => X.bug.place(K.V3(-e / 2 - .05, e / 2, .5), K.V3(-1, 0, 0));
+    X.crawl = () => { const from = X.bug.position.clone(); K.anim(1400, k => { const e = K.ease(k); X.bug.position.set(from.x + (-4.05 - from.x) * e, from.y + (4 - from.y) * e + Math.sin(e * Math.PI) * 2, from.z + (.5 - from.z) * e); X.bug.quaternion.setFromUnitVectors(K.V3(0, 1, 0), k > .5 ? K.V3(-1, 0, 0) : K.V3(0, 1, 0)); }, () => X.onLeft()); };
+    X.fTop = hlFace(K, ['M', 'N', 'K', 'P'].map(n => X.P[n].clone().add(K.V3(0, .03, 0))), OKC, false);
+    X.fLeft = hlFace(K, ['A', 'M', 'N', 'B'].map(n => X.P[n].clone().add(K.V3(-.03, 0, 0))), OKC, false);
+    X.lTop = K.label('o', K.V3(0, e + 1.2, 0), '1) MNKP - бачимо'); X.lTop.show(false);
+    X.lLeft = K.label('o', K.V3(-e / 2 - 1.2, e / 2 - 1.5, 0), '2) ABNM - не бачимо'); X.lLeft.show(false);
+    return X;
+  },
+  state(K, X, i) {
+    X.fTop.visible = (i >= 2 && i < 3) || i >= 4; X.fLeft.visible = i >= 4; X.lTop.show(i >= 4); X.lLeft.show(i >= 4);
+    if (i <= 2) X.onTop(); else X.onLeft();
+    if (i === 0) X.bug.visible = false;
+    K.formula(F('Куб <span class="ltr">ABCDMNKP</span>', 'Знизу: A, B, C, D', 'Зверху: M, N, K, P'));
+  },
+  flow: [
+    {step: 1, kind: 'choice', say: 'Привіт! Як назвати грань куба?', opts: [
+      {t: 'Чотирма буквами її вершин, наприклад ABCD.', ok: true}, {t: 'Однією буквою.', h: 'Одна буква - це вершина, кутик. У грані 4 вершини.'}, {t: 'Двома буквами.', h: 'Дві букви - це ребро. Грань - квадрат з 4 вершинами.'}]},
+    {step: 2, kind: 'choice', say: 'Сонечко сидить на грані, яку ми бачимо. Що це за грань?', enter(K, X) { X.onTop(); }, ok(K, X) { X.fTop.visible = true; },
+      opts: [{t: 'MNKP', ok: true}, {t: 'ABCD', h: 'ABCD - нижня грань, на ній куб стоїть. Сонечко зверху.'}, {t: 'AMPD', h: 'AMPD - передня грань. А сонечко сидить зверху.'}]},
+    {step: 3, kind: 'action', say: 'Повертаю куб, як на початку. Тепер сонечко переповзе на грань, якої спереду не видно.', btn: 'Пересадити сонечко', n: 1, nextDelay: 2600,
+      // the cube is turned back to the start view first, so the left face is hidden whatever the child did with it
+      enter(K) { K.goView('start', 900); },
+      run(K, X) { X.fTop.visible = false; K.goView('start', 700); K.later(800, () => X.crawl()); }},
+    {step: 3, kind: 'choice', say: 'Сонечка не видно. Поверни куб пальцем і знайди його. На якій воно грані?', enter(K, X) { X.onLeft(); }, ok(K, X) { X.fLeft.visible = true; },
+      opts: [{t: 'ABNM', ok: true}, {t: 'DCKP', h: 'DCKP - права грань, її й так видно. Поверни куб іншим боком.'}, {t: 'BCKN', h: 'BCKN - задня грань. Сонечко сидить зліва.'}]},
+    {step: 4, kind: 'next', btn: 'Записати відповідь', say: 'Ось відповідь: 1) коли сонечко видно, воно на верхній грані MNKP; 2) коли не видно - на лівій грані ABNM.',
+      enter(K, X) { K.goView('start', 900); X.fTop.visible = true; X.fLeft.visible = true; X.lTop.show(); X.lLeft.show(); }}
+  ],
+  done: 'Сонечко знайдено: MNKP, коли його видно, і ABNM, коли не видно.',
+  solution: '1) Бачимо сонечко на верхній грані: <b>MNKP</b>.<br>2) Не бачимо - воно на лівій грані: <b>ABNM</b>.',
+  recap: {1: 'Грань називають 4 буквами вершин.', 2: 'Сонечко видно: воно на верхній грані <b>MNKP</b>.', 3: 'Сонечка не видно: воно на лівій грані <b>ABNM</b>.', 4: '1) MNKP; 2) ABNM'},
+  ex: [
+    {t: 'Грань куба - квадрат. Її називають 4 буквами вершин: ABCD, MNKP...', show(K, X) { T[634].state(K, X, 0); }},
+    {t: 'Знизу грань ABCD, зверху - MNKP. Вершина M над A, N над B, K над C, P над D.', show(K, X) { T[634].state(K, X, 0); X.fTop.visible = true; }},
+    {t: 'Сонечко зверху ми бачимо: воно на грані MNKP.', show(K, X) { T[634].state(K, X, 2); }},
+    {t: 'Ліва грань ABNM спереду не видна. Поверни куб - і сонечко там.', v: 'left', show(K, X) { T[634].state(K, X, 4); }},
+    {t: 'Відповідь: 1) MNKP; 2) ABNM.', show(K, X) { T[634].state(K, X, 4); }}
+  ]
+};
+
+// ---------------- 643: the net of a 10 × 7 × 3 cm box ----------------
+const NETC = [0xff8a1f, 0x2f86e8, 0xe8508f];
+function netScene(K, a, b, c, k, texts) {
+  const X = {}, sh = (b / 2 + c + b / 2 - (b / 2 + c)) / 2;
+  X.net = netBox(K, a * k, b * k, c * k, NETC);
+  X.shift = (b * k + c * k) / 2 - (c * k) / 2; X.net.root.position.z = X.shift;
+  X.aL = {};
+  const put = (face, txt, cls) => { X.aL[face] = K.label(cls, X.net.flat[face].clone().add(K.V3(0, 0, X.shift)), txt); X.aL[face].show(false); };
+  put('bottom', texts[0], 'o'); put('top', texts[0], 'o'); put('front', texts[1], 'b'); put('back', texts[1], 'b'); put('left', texts[2], 'n'); put('right', texts[2], 'n');
+  X.areas = v => { for (const f in X.aL) X.aL[f].show(v); };
+  // how far the open net reaches from the centre, so the top view can come close enough for it to fill the stage
+  X.net.fold(1); X.net.root.updateMatrixWorld(true);
+  const bb = new K.THREE.Box3().setFromObject(X.net.root);
+  K.setTopFit({x: Math.max(-bb.min.x, bb.max.x), z: Math.max(-bb.min.z, bb.max.z)});
+  return X;
+}
+T[643] = {
+  mod: 3, modName: 'Майстерня розгорток', worldR: 12,
+  cond: 'На рисунку зображено розгортку прямокутного паралелепіпеда. 1) Зі скількох прямокутників складається розгортка? 2) Скільки пар рівних прямокутників містить розгортка? 3) Яка площа цієї розгортки, якщо виміри паралелепіпеда дорівнюють <b class="ka">10 см</b>, <b class="kb">7 см</b> і <b class="kc">3 см</b>?',
+  steps: ['Розгортка', 'Пари', 'Площі', 'Відповідь'],
+  build(K) { return netScene(K, 10, 7, 3, .55, ['70', '30', '21']); },
+  state(K, X, i) {
+    X.net.fold(i >= 1 ? 1 : 0); X.areas(i >= 4);
+    K.formula(F('Коробка 10 × 7 × 3 см', i >= 2 && '6 прямокутників', i >= 3 && '3 пари рівних', i >= 5 && '=S = 2 · (70 + 30 + 21) = 242 см²'));
+  },
+  flow: [
+    {step: 1, kind: 'action', say: 'Привіт! Ось коробка 10 см × 7 см × 3 см. Розріжемо її по ребрах і розгорнемо.', btn: 'Розгорнути коробку', n: 1, nextDelay: 2200,
+      run(K, X) { X.net.to(1, 1800); K.later(400, () => K.goView('top', 1400)); }},
+    {step: 1, kind: 'input', say: 'Ось розгортка. Зі скількох прямокутників вона складається?',
+      fields: [{pre: 'Прямокутників:', post: '', want: 6, hints: {4: 'Порахуй усі: дно, кришку і 4 бічні стінки.', 5: 'Не забудь кришку: вона прикріплена до задньої стінки.'}, hint: 'У коробки 6 граней: дно, кришка і 4 стінки.'}]},
+    {step: 2, kind: 'input', say: 'Однакові прямокутники мають однаковий колір. Скільки пар рівних прямокутників?',
+      fields: [{pre: 'Пар рівних:', post: '', want: 3, hints: {6: '6 - це всі прямокутники. Пара - це два однакові, тож пар удвічі менше.', 2: 'Кольорів три: оранжевий, синій і рожевий. Кожен колір - пара.'}, hint: 'Порахуй кольори: кожен колір - одна пара.'}]},
+    {step: 3, kind: 'input', say: 'Знайди площу одного прямокутника з кожної пари.',
+      fields: [{pre: 'Оранжевий: 10 {·} 7 =', post: 'см²', want: 70, hint: 'Помнож 10 на 7.'}, {pre: 'Синій: 10 {·} 3 =', post: 'см²', want: 30, hint: 'Помнож 10 на 3.'}, {pre: 'Рожевий: 7 {·} 3 =', post: 'см²', want: 21, hint: 'Помнож 7 на 3.'}],
+      ok(K, X) { X.areas(true); }},
+    {step: 4, kind: 'input', big: true, say: 'Кожен прямокутник має пару. Яка площа всієї розгортки?',
+      fields: [{pre: 'S = 2 {·} (70 + 30 + 21) =', post: 'см²', want: 242, hints: {121: '121 - лише по одному прямокутнику з кожної пари. Множимо на 2.'}, hint: '70 + 30 + 21 = 121. А тепер помнож на 2.'}]}
+  ],
+  done: 'Розгортка готова: 6 прямокутників, 3 пари, 242 см².',
+  solution: '1) 6 прямокутників.<br>2) 3 пари рівних прямокутників.<br>3) S = 2 · (10 · 7 + 10 · 3 + 7 · 3) = 2 · 121 = 242 (см²).',
+  recap: {1: '<b>6</b> прямокутників.', 2: '<b>3</b> пари.', 3: '70, 30 і 21 см²', 4: 'S = <b>242 см²</b>'},
+  ex: [
+    {t: 'Коробку розрізають по ребрах і розгортають на стіл.', show(K, X) { T[643].state(K, X, 0); K.later(600, () => X.net.to(1, 1800)); }},
+    {t: 'У розгортці 6 прямокутників - це 6 граней коробки.', v: 'top', show(K, X) { T[643].state(K, X, 2); }},
+    {t: 'Протилежні грані однакові: дно і кришка, передня і задня, ліва і права. Це 3 пари.', v: 'top', show(K, X) { T[643].state(K, X, 3); }},
+    {t: 'Площі: 10 · 7 = 70, 10 · 3 = 30, 7 · 3 = 21 см².', v: 'top', show(K, X) { T[643].state(K, X, 4); }},
+    {t: 'S = 2 · (70 + 30 + 21) = 2 · 121 = 242 см².', v: 'top', show(K, X) { T[643].state(K, X, 5); }}
+  ]
+};
+
+// ---------------- 644: surface area from the net of fig. 183 (6, 4, 2 cm) ----------------
+T[644] = {
+  mod: 3, modName: 'Майстерня розгорток', worldR: 12,
+  cond: 'Обчисліть площу поверхні прямокутного паралелепіпеда, розгортку якого зображено на рисунку. Виміри: <b class="ka">6 см</b>, <b class="kb">4 см</b> і <b class="kc">2 см</b>.',
+  steps: ['Розбираємось', 'Складаємо', 'Площі граней', 'Відповідь'],
+  build(K) { return netScene(K, 6, 4, 2, 1, ['24', '12', '8']); },
+  state(K, X, i) {
+    X.net.fold(i === 2 ? 0 : 1); X.areas(i >= 4);
+    K.formula(F('Розгортка 6 × 4 × 2 см', i >= 3 && '3 пари рівних граней', i >= 5 && '=S = 2 · (24 + 12 + 8) = 88 см²'));
+  },
+  flow: [
+    {step: 1, kind: 'choice', say: 'Привіт! Що таке площа поверхні паралелепіпеда?', enter(K) { K.goView('top', 1200); }, opts: [
+      {t: 'Сума площ усіх 6 граней.', ok: true}, {t: 'Площа однієї грані.', h: 'Поверхня - це всі 6 граней разом, а не одна.'}, {t: 'Його об\'єм.', h: 'Об\'єм - це місткість. Поверхня - це площа всіх граней.'}]},
+    {step: 2, kind: 'action', say: 'Це розгортка коробки 6 × 4 × 2 см. Складемо з неї коробку.', btn: 'Скласти коробку', n: 1, nextDelay: 2200,
+      run(K, X) { K.goView('start', 1000); X.net.to(0, 1800); }},
+    {step: 2, kind: 'choice', say: 'Коробка складена. Скільки пар однакових граней у неї?', ok(K, X) { X.net.to(1, 1600); K.later(500, () => K.goView('top', 1400)); },
+      opts: [{t: '3 пари', ok: true}, {t: '6 пар', h: 'Граней 6, а пара - це дві грані. Пар удвічі менше.'}, {t: '2 пари', h: 'Пари: дно і кришка, передня і задня, ліва і права. Їх три.'}]},
+    {step: 3, kind: 'input', say: 'Знайди площу однієї грані з кожної пари.', enter(K) { K.goView('top', 800); },
+      fields: [{pre: 'Оранжева: 6 {·} 4 =', post: 'см²', want: 24, hint: 'Помнож 6 на 4.'}, {pre: 'Синя: 6 {·} 2 =', post: 'см²', want: 12, hint: 'Помнож 6 на 2.'}, {pre: 'Рожева: 4 {·} 2 =', post: 'см²', want: 8, hint: 'Помнож 4 на 2.'}],
+      ok(K, X) { X.areas(true); }},
+    {step: 4, kind: 'input', big: true, say: 'Кожна грань має пару. Обчисли площу поверхні.',
+      fields: [{pre: 'S = 2 {·} (24 + 12 + 8) =', post: 'см²', want: 88, hints: {44: '44 - лише по одній грані з кожної пари. Множимо на 2.'}, hint: '24 + 12 + 8 = 44. А тепер помнож на 2.'}]}
+  ],
+  done: 'Площа поверхні - 88 см².',
+  solution: 'S = 2 · (6 · 4 + 6 · 2 + 4 · 2) = 2 · 44 = 88 (см²).<br><b>Відповідь: 88 см².</b>',
+  recap: {1: 'Поверхня - сума площ 6 граней.', 2: '3 пари рівних граней.', 3: '24, 12 і 8 см²', 4: 'S = <b>88 см²</b>'},
+  ex: [
+    {t: 'Розгортка - це 6 граней коробки, розкладені на столі.', v: 'top', show(K, X) { T[644].state(K, X, 1); }},
+    {t: 'Складаємо її - виходить коробка 6 × 4 × 2 см.', show(K, X) { T[644].state(K, X, 1); K.later(600, () => X.net.to(0, 1800)); }},
+    {t: 'Однакові грані мають однаковий колір: 3 пари.', v: 'top', show(K, X) { T[644].state(K, X, 3); }},
+    {t: 'Площі: 6 · 4 = 24, 6 · 2 = 12, 4 · 2 = 8 см².', v: 'top', show(K, X) { T[644].state(K, X, 4); }},
+    {t: 'S = 2 · (24 + 12 + 8) = 88 см².', v: 'top', show(K, X) { T[644].state(K, X, 5); }}
+  ]
+};
+
+// ---------------- 662: volumes of figures made of 1 cm cubes ----------------
+T[662] = {
+  mod: 7, modName: 'Вантажний відсік', worldR: 11.5,
+  cond: 'Фігури, зображені на рисунку, складено з кубиків, ребра яких дорівнюють <b>1 см</b>. Знайдіть об\'єм кожної фігури.',
+  steps: ['Розбираємось', 'Фігури а і б', 'Фігура в', 'Фігура г'],
+  build(K) {
+    const X = {}, s = 1.15;
+    const figs = {
+      a: {x: -9.2, v: [[0, 0, 0], [1, 0, 0], [2, 0, 0], [1, 1, 0]]},
+      b: {x: -4.6, v: [[0, 0, 0], [1, 0, 0], [2, 0, 0], [3, 0, 0], [0, 1, 0], [3, 1, 0]]},
+      v: {x: .9, v: [[0, 0, -1], [1, 0, -1], [0, 0, 0], [1, 0, 0], [0, 0, 1], [1, 0, 1], [0, 1, -1], [1, 1, -1], [0, 1, 0], [1, 1, 0], [0, 2, -1], [1, 2, -1]]},
+      g: {x: 4.6, v: [[0, 0, 0], [1, 0, 0], [2, 0, 0], [3, 0, 0], [0, 1, 0], [3, 1, 0], [0, 2, 0], [1, 2, 0], [2, 2, 0], [3, 2, 0]]}
+    };
+    X.figs = figs;
+    for (const k in figs) {
+      const f = figs[k], w = Math.max(...f.v.map(p => p[0])) + 1;
+      f.set = K.cubeSet(K.root, f.v.length, s, i => [f.x + s / 2 + s * f.v[i][0], s / 2 + s * f.v[i][1], s * f.v[i][2]], i => i % 2 ? 0xffd23f : 0xffe27a);
+      f.lbl = K.label('n', K.V3(f.x + s * w / 2, s * (Math.max(...f.v.map(p => p[1])) + 1) + 1.2, 0), ({a: 'а', b: 'б', v: 'в', g: 'г'})[k]);
+    }
+    X.all = (n = 0) => { for (const k in figs) figs[k].set.set(figs[k].v.length, n); };
+    return X;
+  },
+  state(K, X, i) {
+    X.all(0);
+    const t = {a: 'а', b: 'б', v: 'в', g: 'г'}, done = {a: i >= 2, b: i >= 2, v: i >= 3, g: i >= 4};
+    for (const k in X.figs) X.figs[k].lbl.set(t[k] + (done[k] ? ': ' + X.figs[k].v.length + ' см³' : ''));
+    K.formula(F('1 кубик = 1 см³'));
+  },
+  flow: [
+    {step: 1, kind: 'choice', say: 'Привіт! Кубик з ребром 1 см має об\'єм...', opts: [
+      {t: '1 см³', ok: true}, {t: '1 см²', h: 'см² - це площа квадрата. Об\'єм кубика - у кубічних сантиметрах.'}, {t: '1 см', h: '1 см - це довжина ребра. Об\'єм - у кубічних сантиметрах.'}]},
+    {step: 2, kind: 'input', say: 'Порахуй кубики у фігурах а і б. Кожен кубик - 1 см³.', enter(K, X) { X.figs.a.set.hide(); X.figs.b.set.hide(); X.figs.a.set.set(4, 300); X.figs.b.set.set(6, 300); },
+      fields: [{pre: 'Фігура а:', post: 'см³', want: 4, hints: {3: 'Знизу 3 кубики, і ще 1 зверху.'}, hint: 'Знизу 3 кубики, і ще 1 зверху.'}, {pre: 'Фігура б:', post: 'см³', want: 6, hints: {4: 'Знизу 4 кубики, і ще 2 зверху.', 5: 'Зверху 2 кубики: зліва і справа.'}, hint: 'Знизу 4 кубики, і ще 2 зверху.'}],
+      ok(K, X) { X.figs.a.lbl.set('а: 4 см³'); X.figs.b.lbl.set('б: 6 см³'); }},
+    {step: 3, kind: 'input', say: 'Фігура в - сходинки, і в неї є глибина. Поверни її і порахуй кубики шарами.', enter(K, X) { X.figs.v.set.hide(); X.figs.v.set.set(12, 260); },
+      fields: [{pre: 'Фігура в:', post: 'см³', want: 12, hints: {6: 'Це лише видимі передні кубики. Подивись збоку: ззаду є ще.', 9: 'Порахуй шарами: знизу 2 · 3 = 6, посередині 2 · 2 = 4, зверху 2.'}, hint: 'Знизу 2 · 3 = 6, посередині 2 · 2 = 4, зверху 2.'}],
+      ok(K, X) { X.figs.v.lbl.set('в: 12 см³'); }},
+    {step: 4, kind: 'input', say: 'Фігура г - рамка з дірою посередині. Скільки в ній кубиків?', enter(K, X) { X.figs.g.set.hide(); X.figs.g.set.set(10, 260); },
+      fields: [{pre: 'Фігура г:', post: 'см³', want: 10, hints: {12: 'Посередині діра: там бракує 2 кубиків.', 11: 'У дірі бракує двох кубиків, а не одного.'}, hint: 'Було б 4 · 3 = 12, але в дірі бракує 2 кубиків.'}],
+      ok(K, X) { X.figs.g.lbl.set('г: 10 см³'); }}
+  ],
+  done: 'Об\'єми: а - 4 см³, б - 6 см³, в - 12 см³, г - 10 см³.',
+  solution: 'а) 4 см³; б) 6 см³; в) 6 + 4 + 2 = 12 см³; г) 12 − 2 = 10 см³.',
+  recap: {1: 'Кубик з ребром 1 см - це 1 см³.', 2: 'а - <b>4</b> см³, б - <b>6</b> см³', 3: 'в - <b>12</b> см³', 4: 'г - <b>10</b> см³'},
+  ex: [
+    {t: 'Кожен кубик має ребро 1 см, тож його об\'єм 1 см³. Об\'єм фігури - це кількість кубиків.', show(K, X) { T[662].state(K, X, 1); }},
+    {t: 'а: 3 кубики знизу і 1 зверху - 4 см³. б: 4 знизу і 2 зверху - 6 см³.', show(K, X) { T[662].state(K, X, 2); }},
+    {t: 'в: сходинки мають глибину. Знизу 2 · 3 = 6, посередині 2 · 2 = 4, зверху 2. Разом 12 см³.', v: 'side', show(K, X) { T[662].state(K, X, 3); X.figs.v.set.hide(); K.later(500, () => X.figs.v.set.set(12, 250)); }},
+    {t: 'г: рамка 4 · 3 = 12 кубиків, але в дірі бракує 2. Разом 10 см³.', show(K, X) { T[662].state(K, X, 4); }},
+    {t: 'Відповідь: а - 4 см³, б - 6 см³, в - 12 см³, г - 10 см³.', show(K, X) { T[662].state(K, X, 4); }}
+  ]
+};
+
+// ---------------- 678: a block with a slot (fig. 190) ----------------
+T[678] = {
+  mod: 7, modName: 'Вантажний відсік', startAz: .45,
+  cond: 'Знайдіть об\'єм фігури, зображеної на рисунку (розміри дано в сантиметрах): брусок <b class="ka">30</b> × <b class="kb">20</b> × <b class="kc">25</b> з вирізом зверху завширшки <b style="color:#ff8a2b">15</b> і завглибшки <b style="color:#ff8a2b">5</b>.',
+  steps: ['Розбираємось', 'Цілий брусок', 'Виріз', 'Відповідь'],
+  build(K) {
+    const k = .4, X = {}, col = 0xc9d6e8;
+    const box = (w, h, d, x, y, cc) => K.solidBox(K.root, w * k, h * k, d * k, cc || col, {x: x * k, y: y * k, r: .12});
+    box(30, 20, 20, 0, 0); box(7.5, 5, 20, -11.25, 20); box(7.5, 5, 20, 11.25, 20);
+    X.slot = box(15, 5, 20, 0, 20); X.slotMat = X.slot.material;
+    X.setSlot = mode => { X.slot.visible = mode !== 'gone'; X.slot.material.color.set(mode === 'cut' ? 0xff9a3d : col); X.slot.position.y = 22.5 * k; X.slot.material.transparent = false; X.slot.material.opacity = 1; };
+    const a = 15 * k, c = 25 * k, b = 10 * k;
+    X.dA = K.dimLine(K.root, K.C.a, [-a, .25, b + 1.4], [a, .25, b + 1.4]); K.label('a', K.V3(0, -.6, b + 2.2), '30', 'a');
+    X.dB = K.dimLine(K.root, K.C.b, [a + 1.4, .25, -b], [a + 1.4, .25, b]); K.label('b', K.V3(a + 2.6, -.6, 0), '20', 'b');
+    X.dC = K.dimLine(K.root, K.C.c, [a + 1, 0, b + 1], [a + 1, c, b + 1], [1, 0, -1]); K.label('c', K.V3(a + 2.3, c / 2, b + 1), '25', 'c');
+    X.l15 = K.label('o', K.V3(0, 20 * k - .2, b + .6), '15'); X.l5 = K.label('o', K.V3(3 * k + .3, 22.5 * k, b + .8), '5');
+    return X;
+  },
+  state(K, X, i) {
+    X.setSlot(i >= 5 ? 'gone' : i >= 2 ? 'cut' : 'whole');
+    K.formula(F('V = V бруска − V вирізу', i >= 2 && '=V бруска = 15 000 см³', i >= 3 && '=V вирізу = 1500 см³', i >= 5 && '=V = 13 500 см³'));
+  },
+  flow: [
+    {step: 1, kind: 'choice', say: 'Привіт! Як знайти об\'єм такої фігури з вирізом?', opts: [
+      {t: 'Знайти об\'єм цілого бруска і відняти об\'єм вирізу.', ok: true},
+      {t: 'Перемножити всі числа з рисунка.', h: 'Так вийде дуже велике число, яке нічого не означає. Виріз - це частина, яку забрали.'},
+      {t: 'Додати всі числа з рисунка.', h: 'Сума довжин - не об\'єм. Об\'єм рахують множенням вимірів.'}]},
+    {step: 2, kind: 'input', big: true, say: 'Уяви брусок без вирізу: 30 × 20 × 25 см. Знайди його об\'єм.', enter(K, X) { X.setSlot('whole'); },
+      fields: [{pre: 'V = 30 {·} 20 {·} 25 =', post: 'см³', want: 15000, hints: {75: 'Ти додав. Об\'єм - добуток трьох вимірів.', 600: '600 - це лише дно: 30 · 20. Помнож ще на 25.'}, hint: '30 · 20 = 600, а 600 · 25 = ?'}],
+      ok(K, X) { K.formula(F('V = V бруска − V вирізу', '=V бруска = 15 000 см³')); }},
+    {step: 3, kind: 'input', big: true, say: 'Виріз - оранжевий брусок 15 × 5 см, і він іде на всю глибину 20 см. Знайди його об\'єм.', enter(K, X) { X.setSlot('cut'); },
+      fields: [{pre: 'V = 15 {·} 20 {·} 5 =', post: 'см³', want: 1500, hints: {40: 'Ти додав. Об\'єм - добуток.', 75: '15 · 5 - лише передня стінка вирізу. Він іде на всю глибину 20 см.', 300: '300 - це лише дно вирізу: 15 · 20. Помнож ще на 5.'}, hint: '15 · 20 = 300, а 300 · 5 = ?'}],
+      ok(K) { K.formula(F('V = V бруска − V вирізу', '=V бруска = 15 000 см³', '=V вирізу = 1500 см³')); }},
+    {step: 4, kind: 'action', say: 'Виймемо виріз із бруска.', btn: 'Вийняти виріз', n: 1, nextDelay: 1800,
+      run(K, X) { const y0 = X.slot.position.y; X.slot.material.transparent = true; K.anim(1500, k => { X.slot.position.y = y0 + 6 * K.ease(k); X.slot.material.opacity = 1 - k; }, () => X.setSlot('gone')); }},
+    {step: 4, kind: 'input', big: true, say: 'Що залишилось? Знайди об\'єм фігури.',
+      fields: [{pre: 'V = 15 000 {−} 1500 =', post: 'см³', want: 13500, hints: {16500: 'Ти додав. Виріз забрали, тож віднімаємо.', 14500: 'Перевір віднімання: 15 000 − 1000 = 14 000, і ще − 500.'}, hint: '15 000 − 1000 = 14 000. А тепер ще − 500.'}]}
+  ],
+  done: 'Об\'єм фігури - 13 500 см³. Вантаж упаковано!',
+  solution: '1) 30 · 20 · 25 = 15 000 (см³) - цілий брусок.<br>2) 15 · 20 · 5 = 1500 (см³) - виріз.<br>3) 15 000 − 1500 = 13 500 (см³).<br><b>Відповідь: 13 500 см³.</b>',
+  recap: {1: 'V = V бруска − V вирізу', 2: 'V бруска = <b>15 000</b> см³', 3: 'V вирізу = <b>1500</b> см³', 4: 'V = <b>13 500</b> см³'},
+  ex: [
+    {t: 'Уявімо фігуру цілим бруском 30 × 20 × 25 см.', show(K, X) { T[678].state(K, X, 0); }},
+    {t: 'Його об\'єм: 30 · 20 · 25 = 15 000 см³.', show(K, X) { T[678].state(K, X, 1); K.formula(F('V = V бруска − V вирізу', '=V бруска = 15 000 см³')); }},
+    {t: 'Виріз - брусок 15 × 20 × 5 см: 1500 см³.', show(K, X) { T[678].state(K, X, 3); }},
+    {t: 'Виріз забрали з бруска.', show(K, X) { T[678].state(K, X, 3); T[678].flow[3].run(K, X); }},
+    {t: 'Залишилось 15 000 − 1500 = 13 500 см³.', show(K, X) { T[678].state(K, X, 5); }}
+  ]
+};
+// room backgrounds from Flow: every module has its own room, all with the same platform in the same place
+const ROOMS = {1: [634], 2: [633], 3: [643, 644], 4: [645], 5: [629, 630, 635], 7: [662, 667, 669, 674, 678], 8: [685]};
+for (const [m, list] of Object.entries(ROOMS)) for (const n of list) if (T[n]) {
+  T[n].bg = T[n].bg || `bg-m${m}.webp`;
+  T[n].bgFit = {w: 2048, h: 1152, cx: .5, cy: .777, r: .25};
+}
+})();
