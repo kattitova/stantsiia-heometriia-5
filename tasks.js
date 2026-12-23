@@ -1278,6 +1278,7 @@ T[493] = {
 function notebook(K, X, i, recs, n) {
   const r = recs.find(q => i <= q.to) || recs[recs.length - 1], fin = i >= n, L = r.lines.filter(([t, s]) => fin || i >= s).map(([t]) => t.replace(/^=/, ''));
   // the newest line is the big title on the board; the lines before it are the notebook in the formula plate
+  if (!L.length) { K.formula(''); return; } // nothing written yet (the equation is still being composed)
   X.title.set(L[L.length - 1]); K.formula(L.length > 1 ? F(...L.slice(0, -1)) : '');
 }
 // ---------------- 520: like terms first, then the balloon or the weight, then division ----------------
