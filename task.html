@@ -219,7 +219,7 @@ setTimeout(() => { const l = document.getElementById('ld'); if (l && !l.hidden &
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/geometries/RoundedBoxGeometry.js"></script>
-<script src="tasks.js?v=1798029162"></script>
+<script src="tasks.js?v=1798031136"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -615,7 +615,8 @@ function render() {
   } else if (st.kind === 'next') {
     work = `<button class="btn pri" id="next">${st.btn || 'Далі'}</button>`;
   }
-  b.innerHTML = `${who(val(st.say))}${hintHTML()}<div class="work">${work}</div>`;
+  // the hint goes under the keys and buttons: when it appears or goes away nothing above it moves, so a tap lands where the child aimed
+  b.innerHTML = `${who(val(st.say))}<div class="work">${work}</div>${hintHTML()}`;
   const chk = $('check');
   if (chk) chk.disabled = signPhase(st) ? !Object.values(S.sg).some(c => c.some(Boolean)) : !fieldsOf(st).some(f => !S.okf[f.id] && S.vals[f.id]);
   callout(!!$('help'));

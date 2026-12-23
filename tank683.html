@@ -738,7 +738,8 @@ function render() {
     say = 'Обчисли об\'єм і подивись, як вода заповнить бак.';
     work = `<span class="fld disp" style="font-size:26px">V = 14 · 5 · 12 = <span class="inp on" role="status">${S.ans || '&nbsp;'}</span> л</span>${keypad()}<button class="btn pri" id="check">Налити воду</button>`;
   }
-  b.innerHTML = `${who(say)}${hintHTML()}<div class="work">${work}</div>`;
+  // the hint goes under the keys and buttons: when it appears or goes away nothing above it moves
+  b.innerHTML = `${who(say)}<div class="work">${work}</div>${hintHTML()}`;
   // no empty answers: the check button waits until a number is typed
   const chk = $('check');
   if (chk) {
