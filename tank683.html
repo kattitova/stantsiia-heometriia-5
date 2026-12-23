@@ -63,8 +63,12 @@ html{scrollbar-width:thin;scrollbar-color:#33508a transparent}
 .work{margin-top:12px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .opts{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;width:100%;transition:opacity .4s}
 .opts.dim{opacity:.35;pointer-events:none}
-.cond.read{border-color:var(--gold);animation:condPulse 1.1s ease-in-out 4}
+.cond.read{border-color:var(--gold);animation:condPulse 1.1s ease-in-out infinite}
 @keyframes condPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,197,49,.75)}50%{box-shadow:0 0 0 7px rgba(255,197,49,0)}}
+.readShade{position:fixed;inset:0;z-index:30;background:rgba(3,7,16,.78);cursor:pointer}
+.cond.read{position:relative;z-index:31}
+.readArrow{position:fixed;z-index:32;width:86px;height:56px;pointer-events:none;animation:readPoke .8s ease-in-out infinite}
+@keyframes readPoke{0%,100%{transform:translateX(0)}50%{transform:translateX(14px)}}
 .opt{min-height:58px;text-align:left;padding:8px 14px;border-radius:16px;border:3px solid var(--line);background:var(--panel2);box-shadow:0 5px 0 var(--lineD);font-weight:800;font-size:18px;cursor:pointer;display:flex;gap:12px;align-items:center}
 .opt .l{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--line)}
 .opt.bad{border-color:var(--red);opacity:.6}
@@ -768,12 +772,28 @@ function finalHTML() {
   <div class="work"><span class="stars">${[0, 1, 2].map(i => ICON.star(i < S.stars)).join('')}</span><button class="btn" id="again">Пройти ще раз</button>${inStation ? '<button class="btn pri" id="toMap2">На карту</button>' : ''}</div>`;
 }
 function showHint(t, ok) { hint = {t, ok}; render(); const h = $('hint'); if (h && !ok) { h.classList.remove('shake'); void h.offsetWidth; h.classList.add('shake'); } }
+// the task's first screen: everything but the condition goes dark and an arrow pokes at it; a tap anywhere or the timer lifts it
+function readSpot(c, ms, done) {
+  if (!c || matchMedia('(prefers-reduced-motion:reduce)').matches) { done && done(); return; }
+  document.querySelectorAll('.readShade,.readArrow').forEach(e => e.remove());
+  c.classList.remove('read'); void c.offsetWidth; c.classList.add('read');
+  const sh = document.createElement('div'); sh.className = 'readShade';
+  const r = c.getBoundingClientRect(), ar = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  ar.setAttribute('viewBox', '0 0 86 56'); ar.setAttribute('class', 'readArrow');
+  ar.innerHTML = '<path d="M4 18 H50 V4 L82 28 L50 52 V38 H4 Z" fill="#ffc531" stroke="#0a1020" stroke-width="4" stroke-linejoin="round"/>';
+  ar.style.left = Math.max(4, r.left - 104) + 'px'; ar.style.top = (r.top + r.height / 2 - 28) + 'px';
+  document.body.append(sh, ar);
+  let t, over = false;
+  const end = () => { if (over) return; over = true; clearTimeout(t); sh.remove(); ar.remove(); c.classList.remove('read'); done && done(); };
+  sh.onclick = end; t = setTimeout(end, ms);
+}
 function stepStart() {
   hint = null; view = null; optsReady = false; render(); syncVisual();
   const s = $('say'); if (s) s.classList.add('glow');
   const start = S.step === 1 && !S.solved, c = document.querySelector('.cond');
-  if (start && c && !RM) { c.classList.remove('read'); void c.offsetWidth; c.classList.add('read'); setTimeout(() => c.classList.remove('read'), 4600); }
-  setTimeout(() => { optsReady = true; const o = $('opts'); if (o) o.classList.remove('dim'); }, RM ? 0 : start ? 3500 : 2500);
+  const ready = () => { optsReady = true; const o = $('opts'); if (o) o.classList.remove('dim'); };
+  if (start && !RM) readSpot(c, 4000, () => setTimeout(ready, 900));
+  else setTimeout(ready, RM ? 0 : 2500);
   save();
 }
 function nextStep() { S.step++; stepStart(); }
