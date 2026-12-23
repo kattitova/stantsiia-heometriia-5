@@ -1366,6 +1366,131 @@ T[520] = {
   ]
 };
 
+// ---------------- 522: equations with a bracket: the part with x goes under a lid "?", is found, then the lid comes off ----------------
+function lids(K) {
+  const P = plan(K, 680, 420), X = {P}, cx = 340, fs = 36, LID = '#d77bff', ORG = '#ff9a3d';
+  const cw = ch => ch === ' ' ? .27 : '():'.includes(ch) ? .34 : .62, wd = s => [...s].reduce((a, c) => a + cw(c) * fs, 0);
+  const parse = s => s.split(/(x)/).filter(Boolean).map(t => t === 'x' ? {x: 1} : t); // every x becomes an orange box
+  const rows = [0, 1, 2, 3].map(() => P.g()), RY = [50, 140, 230, 320];
+  const pw = p => typeof p === 'string' ? wd(p) : p.x ? fs * .95 : p.lid !== undefined ? (p.open ? wd(p.lid) + 16 : Math.max(fs * 1.4, wd(p.lid))) : 0;
+  const draw = (g, y, parts) => {
+    while (g.firstChild) g.removeChild(g.firstChild);
+    if (!parts) return;
+    parts = parts.flatMap(p => typeof p === 'string' ? parse(p) : [p]);
+    let x = cx - parts.reduce((a, p) => a + pw(p), 0) / 2;
+    for (const p of parts) {
+      const w = pw(p);
+      if (typeof p === 'string') P.text(x, y, p, {'font-size': fs, 'text-anchor': 'start', style: 'white-space:pre'}, g);
+      else if (p.x) { P.el('rect', {x: x + 2, y: y - fs * .48, width: w - 4, height: fs * .96, rx: 8, fill: ORG, stroke: '#2a1a10', 'stroke-width': 2}, g); P.text(x + w / 2, y, 'x', {'font-size': fs * .8, style: 'fill:#2a1500'}, g); }
+      else if (p.open) { // the part that will go under the lid, framed so the child sees which part it is
+        P.el('rect', {x, y: y - fs * .62, width: w, height: fs * 1.24, rx: 12, fill: 'rgba(215,123,255,.14)', stroke: LID, 'stroke-width': 3, 'stroke-dasharray': '8 6'}, g);
+        let xx = x + 8; for (const q of parse(p.lid)) { const qw = pw(q); if (typeof q === 'string') P.text(xx, y, q, {'font-size': fs, 'text-anchor': 'start', style: 'white-space:pre'}, g); else { P.el('rect', {x: xx + 2, y: y - fs * .48, width: qw - 4, height: fs * .96, rx: 8, fill: ORG, stroke: '#2a1a10', 'stroke-width': 2}, g); P.text(xx + qw / 2, y, 'x', {'font-size': fs * .8, style: 'fill:#2a1500'}, g); } xx += qw; }
+      } else { // the lid
+        P.el('rect', {x, y: y - fs * .62, width: w, height: fs * 1.24, rx: 12, fill: LID, stroke: '#3a1050', 'stroke-width': 3}, g);
+        P.text(x + w / 2, y, '?', {'font-size': fs, style: 'fill:#2a0a3a'}, g);
+      }
+      x += w;
+    }
+  };
+  X.rows = list => rows.forEach((g, k) => draw(g, RY[k], list[k]));
+  return X;
+}
+T[522] = {
+  mod: 11, modName: 'Реактор', plan: true, bg: 'bg-m8.webp',
+  cond: 'Розв\'яжіть рівняння: 1) (x + 14) : 9 = 13; 2) 966 : (x + 17) = 23; 3) x : 8 − 6 = 49; 4) 52 + 72 : x = 56; 5) 56 : (x − 6) = 8; 6) 56 : x − 6 = 8.',
+  steps: ['Розбираємось', 'Дужки', 'Без дужок', 'Порівняй'],
+  build(K) {
+    const X = lids(K);
+    // each equation: the first line (part with x under the lid), the value of the lid, what is under the lid, the answer
+    const E = [
+      {a: [{lid: '(x + 14)'}, ' : 9 = 13'], q: '117', b: 'x + 14 = 117', x: '103'},
+      {a: ['966 : ', {lid: '(x + 17)'}, ' = 23'], q: '42', b: 'x + 17 = 42', x: '25'},
+      {a: [{lid: 'x : 8'}, ' − 6 = 49'], q: '55', b: 'x : 8 = 55', x: '440'},
+      {a: ['52 + ', {lid: '72 : x'}, ' = 56'], q: '4', b: '72 : x = 4', x: '18'},
+      {a: ['56 : ', {lid: '(x − 6)'}, ' = 8'], q: '7', b: 'x − 6 = 7', x: '13'},
+      {a: [{lid: '56 : x'}, ' − 6 = 8'], q: '14', b: '56 : x = 14', x: '4'}];
+    const open = e => e.a.map(p => p.lid ? {lid: p.lid, open: true} : p);
+    // phase: 'see' - the part is framed; 'q' - under the lid; 'q2' - the lid's value found; 'x' - the lid comes off; 'x2' - x found
+    X.show = (k, ph) => { const e = E[k], lid = [{lid: ''}, ' = ' + e.q];
+      X.rows(ph === 'see' ? [open(e)] : ph === 'q' ? [e.a] : ph === 'q2' ? [e.a, lid] : ph === 'x' ? [e.a, lid, [e.b]] : [e.a, lid, [e.b], ['x = ' + e.x]]); };
+    // [equation, phase] at the start of each stage
+    X.ST = [[0, 'see'], [0, 'q'], [0, 'x'], [0, 'x2'], [1, 'q'], [1, 'x'], [2, 'see'], [2, 'q'], [2, 'x'], [3, 'see'], [3, 'q'], [3, 'x'], [4, 'q'], [4, 'x'], [5, 'see'], [5, 'q'], [5, 'x'], [5, 'x2']];
+    return X;
+  },
+  state(K, X, i) {
+    const [k, ph] = X.ST[Math.min(i, X.ST.length - 1)]; X.show(k, i >= X.ST.length ? 'x2' : ph);
+    K.formula(F('Закрий кришкою частину з x'));
+  },
+  flow: [
+    {step: 1, kind: 'choice', say: 'Привіт! У (x + 14) : 9 = 13 x захований у дужці. Як до нього дістатися?', opts: [
+      {t: 'Закрити дужку кришкою «?» і спершу знайти, чому дорівнює вся дужка.', ok: true},
+      {t: 'Поділити 14 на 9.', h: '14 у дужці разом з x: їх спершу додають, а потім ділять на 9. Тож 14 окремо на 9 не ділиться.'},
+      {t: 'Відняти 14 від 13.', h: 'Праворуч 13 - це результат ділення, а не суми. Закриємо дужку кришкою і подивимось, що ділили на 9.'}]},
+    {step: 2, kind: 'input', big: true, say: 'Дужку закрили кришкою: ? : 9 = 13. Яке число поділили на 9 і отримали 13?', enter(K, X) { T[522].state(K, X, 1); }, okDelay: 800,
+      fields: [{pre: '? = 13 {·} 9 =', want: 117, hints: {22: 'Ти додав. ? - ділене: щоб його знайти, частку множимо на дільник.', 4: 'Ти відняв. ? - ділене: частку множимо на дільник.'}, hint: 'Перевір: ? : 9 = 13, отже ? = 13 · 9.'}],
+      ok(K, X) { X.show(0, 'q2'); }},
+    {step: 2, kind: 'input', big: true, say: 'Під кришкою було x + 14, і це 117. Знайди x.', enter(K, X) { T[522].state(K, X, 2); }, okDelay: 800,
+      fields: [{pre: 'x = 117 {−} 14 =', want: 103, hints: {131: 'Ти додав. x - невідомий доданок: від суми віднімаємо відомий доданок.'}, hint: '117 − 14 = ?'}],
+      ok(K, X) { X.show(0, 'x2'); }},
+    {step: 2, kind: 'input', big: true, say: 'Перевір: підстав x = 103 у рівняння.', enter(K, X) { T[522].state(K, X, 3); }, okHint: 'Так! x = 103.',
+      fields: [{pre: '(103 {+} 14) {:} 9 =', want: 13, hint: '103 + 14 = 117, а 117 : 9 = ?'}]},
+    {step: 2, kind: 'input', big: true, say: 'Друге: закрий дужку - 966 : ? = 23. На яке число поділили 966?', enter(K, X) { T[522].state(K, X, 4); }, okDelay: 800,
+      fields: [{pre: '? = 966 {:} 23 =', want: 42, hints: {989: 'Ти додав. ? - дільник: ділене ділимо на частку.', 943: 'Ти відняв. ? - дільник: ділене ділимо на частку.', 22218: 'Ти помножив. ? - дільник: ділене ділимо на частку.'}, hint: '23 · 40 = 920, залишається 46. А 46 : 23 = ?'}],
+      ok(K, X) { X.show(1, 'q2'); }},
+    {step: 2, kind: 'input', big: true, say: 'Під кришкою x + 17 = 42. Знайди x.', enter(K, X) { T[522].state(K, X, 5); }, okDelay: 800, okHint: 'Так! x = 25.',
+      fields: [{pre: 'x = 42 {−} 17 =', want: 25, hints: {59: 'Ти додав. Від суми віднімаємо відомий доданок.'}, hint: '42 − 17 = ?'}],
+      ok(K, X) { X.show(1, 'x2'); }},
+    {step: 3, kind: 'choice', say: 'Третє: x : 8 − 6 = 49. Дужок немає. Яку частину закрити кришкою?', enter(K, X) { T[522].state(K, X, 6); }, opts: [
+      {t: 'x : 8 - ділення робиться першим, і в ньому x.', ok: true},
+      {t: '8 − 6', h: 'Спершу ділення x : 8, а потім від результату віднімають 6. Тож 8 − 6 ніхто не рахує.'},
+      {t: '49', h: 'Праворуч x немає. Закриваємо частину, де захований x: x : 8.'}]},
+    {step: 3, kind: 'input', big: true, say: 'Закрили: ? − 6 = 49. Від якого числа відняли 6 і отримали 49?', enter(K, X) { T[522].state(K, X, 7); }, okDelay: 800,
+      fields: [{pre: '? = 49 {+} 6 =', want: 55, hints: {43: 'Ти відняв. ? - зменшуване: до різниці додаємо від\'ємник.'}, hint: '49 + 6 = ?'}],
+      ok(K, X) { X.show(2, 'q2'); }},
+    {step: 3, kind: 'input', big: true, say: 'Під кришкою x : 8 = 55. Знайди x.', enter(K, X) { T[522].state(K, X, 8); }, okDelay: 800, okHint: 'Так! x = 440.',
+      fields: [{pre: 'x = 55 {·} 8 =', want: 440, hints: {63: 'Ти додав. x - ділене: частку множимо на дільник.', 47: 'Ти відняв. x - ділене: частку множимо на дільник.'}, hint: '55 · 8 = 50 · 8 + 5 · 8.'}],
+      ok(K, X) { X.show(2, 'x2'); }},
+    {step: 3, kind: 'choice', say: 'Четверте: 52 + 72 : x = 56. Яку частину закрити кришкою?', enter(K, X) { T[522].state(K, X, 9); }, opts: [
+      {t: '72 : x - ділення робиться першим, і в ньому x.', ok: true},
+      {t: '52 + 72', h: 'Спершу ділення 72 : x, а потім додавання. Тож 52 + 72 разом не рахуємо.'},
+      {t: '52', h: 'У 52 немає x. Закриваємо частину з x: 72 : x.'}]},
+    {step: 3, kind: 'input', big: true, say: 'Закрили: 52 + ? = 56. Що додали до 52?', enter(K, X) { T[522].state(K, X, 10); }, okDelay: 800,
+      fields: [{pre: '? = 56 {−} 52 =', want: 4, hints: {108: 'Ти додав. ? - невідомий доданок: від суми віднімаємо відомий.'}, hint: '56 − 52 = ?'}],
+      ok(K, X) { X.show(3, 'q2'); }},
+    {step: 3, kind: 'input', big: true, say: 'Під кришкою 72 : x = 4. На яке число поділили 72?', enter(K, X) { T[522].state(K, X, 11); }, okDelay: 800, okHint: 'Так! x = 18.',
+      fields: [{pre: 'x = 72 {:} 4 =', want: 18, hints: {288: 'x - дільник: 72 поділили на x і отримали 4. Тож ділимо 72 на 4.', 76: 'Ти додав. x - дільник: ділене ділимо на частку.', 68: 'Ти відняв. x - дільник: ділене ділимо на частку.'}, hint: '72 : 4 = 18, бо 4 · 18 = 72.'}],
+      ok(K, X) { X.show(3, 'x2'); }},
+    {step: 4, kind: 'input', big: true, say: 'П\'яте: 56 : (x − 6) = 8. Закрий дужку: 56 : ? = 8. Чому дорівнює ?', enter(K, X) { T[522].state(K, X, 12); }, okDelay: 800,
+      fields: [{pre: '? = 56 {:} 8 =', want: 7, hints: {64: 'Ти додав. ? - дільник: ділене ділимо на частку.', 48: 'Ти відняв. ? - дільник: ділене ділимо на частку.', 448: 'Ти помножив. ? - дільник: ділене ділимо на частку.'}, hint: '8 · 7 = 56.'}],
+      ok(K, X) { X.show(4, 'q2'); }},
+    {step: 4, kind: 'input', big: true, say: 'Під кришкою x − 6 = 7. Знайди x.', enter(K, X) { T[522].state(K, X, 13); }, okDelay: 800, okHint: 'Так! x = 13.',
+      fields: [{pre: 'x = 7 {+} 6 =', want: 13, hints: {1: 'Ти відняв. x - зменшуване: до різниці додаємо від\'ємник.'}, hint: '7 + 6 = ?'}],
+      ok(K, X) { X.show(4, 'x2'); }},
+    {step: 4, kind: 'choice', say: 'Шосте: 56 : x − 6 = 8. Воно схоже на п\'яте. Чим воно відрізняється?', enter(K, X) { T[522].state(K, X, 14); }, opts: [
+      {t: 'Немає дужок: спершу 56 : x, тому кришкою закриваємо 56 : x.', ok: true},
+      {t: 'Нічим, тут теж x = 13.', h: 'Без дужок спершу ділення 56 : x, а вже потім − 6. Тому кришкою закриваємо 56 : x, і відповідь інша.'},
+      {t: 'Закриваємо x − 6, як у п\'ятому.', h: 'У п\'ятому x − 6 було в дужках. Тут дужок немає, тож спершу ділення 56 : x.'}]},
+    {step: 4, kind: 'input', big: true, say: 'Закрили: ? − 6 = 8. Чому дорівнює ?', enter(K, X) { T[522].state(K, X, 15); }, okDelay: 800,
+      fields: [{pre: '? = 8 {+} 6 =', want: 14, hints: {2: 'Ти відняв. ? - зменшуване: до різниці додаємо від\'ємник.'}, hint: '8 + 6 = ?'}],
+      ok(K, X) { X.show(5, 'q2'); }},
+    {step: 4, kind: 'input', big: true, say: 'Під кришкою 56 : x = 14. Знайди x.', enter(K, X) { T[522].state(K, X, 16); }, okDelay: 800,
+      fields: [{pre: 'x = 56 {:} 14 =', want: 4, hints: {70: 'Ти додав. x - дільник: ділене ділимо на частку.', 42: 'Ти відняв. x - дільник: ділене ділимо на частку.', 784: 'Ти помножив. x - дільник: ділене ділимо на частку.'}, hint: '14 · 4 = 56.'}],
+      ok(K, X) { X.show(5, 'x2'); }},
+    {step: 4, kind: 'input', big: true, say: 'Перевір шосте: підстав x = 4.', enter(K, X) { T[522].state(K, X, 17); }, okHint: 'Так! x = 4. Дужки змінюють порядок дій - і відповідь.',
+      fields: [{pre: '56 {:} 4 {−} 6 =', want: 8, hint: '56 : 4 = 14, а 14 − 6 = ?'}]}
+  ],
+  done: 'Усі шість рівнянь розв\'язано! Реактор працює.',
+  solution: '1) x + 14 = 13 · 9 = 117, <b>x = 103</b>.<br>2) x + 17 = 966 : 23 = 42, <b>x = 25</b>.<br>3) x : 8 = 49 + 6 = 55, <b>x = 440</b>.<br>4) 72 : x = 56 − 52 = 4, <b>x = 18</b>.<br>5) x − 6 = 56 : 8 = 7, <b>x = 13</b>.<br>6) 56 : x = 8 + 6 = 14, <b>x = 4</b>.',
+  recap: {1: 'Частину з x закриваємо кришкою «?».', 2: '(x + 14) : 9 = 13, <b>x = 103</b>; 966 : (x + 17) = 23, <b>x = 25</b>', 3: 'x : 8 − 6 = 49, <b>x = 440</b>; 52 + 72 : x = 56, <b>x = 18</b>', 4: '56 : (x − 6) = 8, <b>x = 13</b>; 56 : x − 6 = 8, <b>x = 4</b>'},
+  ex: [
+    {t: 'Частину рівняння, де захований x, закриваємо кришкою «?».', show(K, X) { T[522].state(K, X, 0); }},
+    {t: '? : 9 = 13, тож ? = 13 · 9 = 117.', show(K, X) { T[522].state(K, X, 1); X.show(0, 'q2'); }},
+    {t: 'Знімаємо кришку: x + 14 = 117, отже x = 103.', show(K, X) { T[522].state(K, X, 3); }},
+    {t: 'Без дужок спершу ділення: у x : 8 − 6 = 49 закриваємо x : 8.', show(K, X) { T[522].state(K, X, 6); }},
+    {t: 'Дужки змінюють порядок дій: 56 : (x − 6) = 8 дає x = 13, а 56 : x − 6 = 8 дає x = 4.', show(K, X) { T[522].state(K, X, 17); }}
+  ]
+};
+
 const ROOMS = {1: [634], 2: [633], 3: [643, 644], 4: [645], 5: [629, 630, 635], 7: [662, 667, 669, 674, 678], 8: [685]};
 for (const [m, list] of Object.entries(ROOMS)) for (const n of list) if (T[n]) {
   T[n].bg = T[n].bg || `bg-m${m}.webp`;
