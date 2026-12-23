@@ -1677,9 +1677,9 @@ T[459] = Object.assign({}, M10, {
       ['4(a + 2)', 4, [{t: 'a', w: 260}, {t: '2', w: 100, col: Y}], ['4a', '8'], '4a + 8'],
       ['4(a + 2)', 4, [{t: 'a', w: 260}, {t: '2', w: 100, col: Y}], ['4a', '8'], '4a + 8'],
       ['12(a + b)', 12, [{t: 'a', w: 220}, {t: 'b', w: 160, col: Y}], ['12a', '12b'], '12a + 12b'],
-      ['3(m − 5)', 3, [{t: 'm', w: 380, minusNext: true}, {t: '5', w: 110, minus: true}], ['3m', '15'], '3m − 15'],
-      ['(p − q) · 9', 9, [{t: 'p', w: 380, minusNext: true}, {t: 'q', w: 130, minus: true}], ['9p', '9q'], '9p − 9q'],
-      ['5(2m − 1)', 5, [{t: '2m', w: 380, minusNext: true}, {t: '1', w: 80, minus: true}], ['10m', '5'], '10m − 5'],
+      ['3(m − 5)', 3, [{t: 'm', w: 380, minusNext: true}, {t: '5', w: 110, minus: true}], ['3m', '−15'], '3m − 15'],
+      ['(p − q) · 9', 9, [{t: 'p', w: 380, minusNext: true}, {t: 'q', w: 130, minus: true}], ['9p', '−9q'], '9p − 9q'],
+      ['5(2m − 1)', 5, [{t: '2m', w: 380, minusNext: true}, {t: '1', w: 80, minus: true}], ['10m', '−5'], '10m − 5'],
       ['(3c + 5d) · 14', 14, [{t: '3c', w: 200}, {t: '5d', w: 200, col: Y}], ['42c', '70d'], '42c + 70d']];
     X.scene = (i, done) => { const it = X.IT[Math.min(i, 6)]; X.title.set(it[0] + (done ? ' = ' + it[4] : '')); X.draw(it[1], it[2], done ? it[3] : null); };
     return X;
@@ -1718,6 +1718,88 @@ T[459] = Object.assign({}, M10, {
     {t: 'Мінус у дужці: з кожної полиці забрали по 5. 3(m − 5) = 3m − 15.', show(K, X) { T[459].state(K, X, 3); X.scene(3, true); }},
     {t: 'Дужка може стояти першою: (p − q) · 9 = 9p − 9q.', show(K, X) { T[459].state(K, X, 4); X.scene(4, true); }},
     {t: '5 · 2m = 10m, бо 5 полиць по 2m: 5(2m − 1) = 10m − 5.', show(K, X) { T[459].state(K, X, 5); X.scene(5, true); }}
+  ]
+});
+
+// ---------------- 471: named quantities times a number: each part separately, then the extra small units go up into big ones ----------------
+function units(K) {
+  const P = plan(K, 680, 470), X = {P}, cx = 340, L = 225, R = 455;
+  X.title = P.pill(cx, 28, '', '#e0a46a', null, 32);
+  const g = P.g(); X.g = g;
+  const cell = (x, y, t, col, fs = 30) => P.pill(x, y, t, col, g, fs);
+  // ph: 'see' given; 'mul' products; 'carry' carried and total; 'carry2' a second carry (minutes into hours)
+  X.draw = (d, ph) => {
+    while (g.firstChild) g.removeChild(g.firstChild);
+    X.title.set(`${d.a} ${d.bigT || d.big} ${d.b} ${d.small} · ${d.n}`);
+    P.el('line', {x1: cx, y1: 75, x2: cx, y2: 390, stroke: 'rgba(201,211,223,.5)', 'stroke-width': 3, 'stroke-dasharray': '6 6'}, g);
+    P.text(L, 92, d.big, {'font-size': 28, style: 'fill:#ffc531'}, g); P.text(R, 92, d.small, {'font-size': 28, style: 'fill:#38d6ff'}, g);
+    cell(L, 145, String(d.a), '#ffc531'); cell(R, 145, String(d.b), '#38d6ff');
+    P.text(cx, 200, '· ' + d.n, {'font-size': 30, style: 'fill:#d77bff'}, g);
+    if (ph === 'see') return;
+    cell(L, 255, String(d.A), '#ffc531'); cell(R, 255, String(d.B), '#38d6ff');
+    if (ph === 'mul') return;
+    // the carry: the small units that make whole big units move left
+    P.el('path', {d: `M${R - 60} 300 C ${R - 120} 330, ${L + 120} 330, ${L + 60} 304`, stroke: '#5be37f', 'stroke-width': 4, fill: 'none'}, g);
+    P.el('path', {d: `M${L + 60} 304 l 18 -2 M${L + 60} 304 l 8 14`, stroke: '#5be37f', 'stroke-width': 4, fill: 'none'}, g);
+    P.text(cx, 335, `${d.B} ${d.small} = ${d.c} ${d.big} ${d.r} ${d.small}`, {'font-size': 22, style: 'fill:#5be37f'}, g);
+    cell(L, 385, `${d.A} + ${d.c} = ${d.A + d.c}`, '#5be37f', 26); cell(R, 385, String(d.r), '#5be37f', 26);
+    if (ph === 'carry2') P.pill(cx, 445, d.c2, '#5be37f', g, 26);
+  };
+  return X;
+}
+T[471] = Object.assign({}, M10, {
+  cond: 'Виконайте множення: 1) 8 ц 26 кг · 27; 2) 14 грн 80 коп. · 40; 3) 6 т 45 кг · 82; 4) 5 м 8 см · 42; 5) 7 хв 5 с · 24; 6) 4 доби 6 год · 12.',
+  steps: ['Розбираємось', 'ц і грн', 'т і м', 'Час'],
+  build(K) {
+    const X = units(K);
+    X.D = [
+      {a: 8, big: 'ц', b: 26, small: 'кг', n: 27, A: 216, B: 702, c: 7, r: 2, rel: '1 ц = 100 кг', ans: '223 ц 2 кг'},
+      {a: 14, big: 'грн', b: 80, small: 'коп.', n: 40, A: 560, B: 3200, c: 32, r: 0, rel: '1 грн = 100 коп.', ans: '592 грн'},
+      {a: 6, big: 'т', b: 45, small: 'кг', n: 82, A: 492, B: 3690, c: 3, r: 690, rel: '1 т = 1000 кг', ans: '495 т 690 кг'},
+      {a: 5, big: 'м', b: 8, small: 'см', n: 42, A: 210, B: 336, c: 3, r: 36, rel: '1 м = 100 см', ans: '213 м 36 см'},
+      {a: 7, big: 'хв', b: 5, small: 'с', n: 24, A: 168, B: 120, c: 2, r: 0, rel: '1 хв = 60 с, 1 год = 60 хв', ans: '2 год 50 хв', c2: '170 хв = 2 год 50 хв'},
+      {a: 4, big: 'діб', bigT: 'доби', b: 6, small: 'год', n: 12, A: 48, B: 72, c: 3, r: 0, rel: '1 доба = 24 год', ans: '51 доба'}];
+    // [item, phase] at the start of each stage
+    X.ST = [[0, 'see'], [0, 'see'], [0, 'mul'], [1, 'see'], [1, 'mul'], [2, 'see'], [2, 'mul'], [3, 'see'], [3, 'mul'], [4, 'see'], [4, 'mul'], [4, 'carry'], [5, 'see'], [5, 'mul']];
+    return X;
+  },
+  state(K, X, i) { const [k, ph] = i >= X.ST.length ? [5, 'carry'] : X.ST[i], d = X.D[k]; X.draw(d, ph); K.formula(F(d.rel)); },
+  flow: [
+    {step: 1, kind: 'choice', say: 'Привіт! Треба 27 разів по 8 ц 26 кг. Як це помножити?', opts: [
+      {t: 'Помножити окремо центнери і кілограми на 27, а зайві кілограми перевести в центнери.', ok: true},
+      {t: 'Помножити лише 8 ц на 27.', h: 'Кілограми теж множимо: кожна з 27 порцій має і 8 ц, і 26 кг.'},
+      {t: 'Записати 826 · 27 центнерів.', h: '8 ц 26 кг - це не 826 ц. Множимо центнери і кілограми окремо.'}]},
+    ...[0, 1, 2, 3, 4, 5].flatMap(k => {
+      const st = [2, 2, 3, 3, 4, 4][k], base = [1, 3, 5, 7, 9, 12][k], d = () => T[471].build && null;
+      const D = [
+        {a: 8, big: 'ц', b: 26, small: 'кг', n: 27, A: 216, B: 702, c: 7, r: 2, per: 100},
+        {a: 14, big: 'грн', b: 80, small: 'коп.', n: 40, A: 560, B: 3200, c: 32, r: 0, per: 100},
+        {a: 6, big: 'т', b: 45, small: 'кг', n: 82, A: 492, B: 3690, c: 3, r: 690, per: 1000},
+        {a: 5, big: 'м', b: 8, small: 'см', n: 42, A: 210, B: 336, c: 3, r: 36, per: 100},
+        {a: 7, big: 'хв', b: 5, small: 'с', n: 24, A: 168, B: 120, c: 2, r: 0, per: 60},
+        {a: 4, big: 'діб', b: 6, small: 'год', n: 12, A: 48, B: 72, c: 3, r: 0, per: 24}][k];
+      const one = {'діб': 'доба'}[D.big] || D.big;
+      const mul = (x, u) => ({pre: `${x} {·} ${D.n} =`, post: u, want: x * D.n, hints: {[x + D.n]: `Ти додав. Кожну частину множимо на ${D.n}.`, [Math.abs(x - D.n)]: `Ти відняв. Кожну частину множимо на ${D.n}.`}, hint: `${x} · ${D.n} = ?`});
+      const out = [
+        {step: st, kind: 'input', say: k ? `${k + 1}) ${D.a} ${k === 5 ? 'доби' : D.big} ${D.b} ${D.small} · ${D.n}. Помнож кожну частину на ${D.n}.` : 'Помнож окремо центнери і кілограми на 27.', enter(K, X) { T[471].state(K, X, base); }, okDelay: 800,
+          fields: [mul(D.a, D.big), mul(D.b, D.small)], ok(K, X) { X.draw(X.D[k], 'mul'); }},
+        {step: st, kind: 'input', say: `1 ${one} = ${D.per} ${D.small}: скільки цілих ${D.big} у ${D.B} ${D.small} і скільки ${D.small} залишиться?`, enter(K, X) { T[471].state(K, X, base + 1); }, okDelay: 1200,
+          fields: [{pre: `${D.B} ${D.small} =`, post: D.big, want: D.c, hint: `Скільки разів по ${D.per} вміщується в ${D.B}?`}, {pre: 'і ще', post: D.small, want: D.r, hint: `${D.B} − ${D.c} · ${D.per} = ?`}],
+          ok(K, X) { X.draw(X.D[k], 'carry'); }}];
+      if (k === 4) out.push({step: 4, kind: 'input', say: 'Вийшло 170 хв. А в 1 год - 60 хв. Скільки це годин і хвилин?', enter(K, X) { T[471].state(K, X, 11); }, okDelay: 1200,
+        fields: [{pre: '170 хв =', post: 'год', want: 2, hint: '60 · 2 = 120, а 60 · 3 = 180 - забагато.'}, {pre: 'і ще', post: 'хв', want: 50, hint: '170 − 120 = ?'}],
+        ok(K, X) { X.draw(X.D[4], 'carry2'); }});
+      return out;
+    })
+  ],
+  done: 'Усі шість множень виконано!',
+  solution: '1) 8 ц 26 кг · 27 = 216 ц 702 кг = <b>223 ц 2 кг</b>.<br>2) 14 грн 80 коп. · 40 = 560 грн 3200 коп. = <b>592 грн</b>.<br>3) 6 т 45 кг · 82 = 492 т 3690 кг = <b>495 т 690 кг</b>.<br>4) 5 м 8 см · 42 = 210 м 336 см = <b>213 м 36 см</b>.<br>5) 7 хв 5 с · 24 = 168 хв 120 с = 170 хв = <b>2 год 50 хв</b>.<br>6) 4 доби 6 год · 12 = 48 діб 72 год = <b>51 доба</b>.',
+  recap: {1: 'Множимо кожну частину, зайві малі одиниці переводимо у великі.', 2: '<b>223 ц 2 кг</b>, <b>592 грн</b>', 3: '<b>495 т 690 кг</b>, <b>213 м 36 см</b>', 4: '<b>2 год 50 хв</b>, <b>51 доба</b>'},
+  ex: [
+    {t: 'Множимо окремо: 8 ц · 27 = 216 ц, 26 кг · 27 = 702 кг.', show(K, X) { X.draw(X.D[0], 'mul'); K.formula(F(X.D[0].rel)); }},
+    {t: '702 кг - це 7 ц і ще 2 кг. Переносимо 7 ц: 216 + 7 = 223 ц. Відповідь: 223 ц 2 кг.', show(K, X) { X.draw(X.D[0], 'carry'); K.formula(F(X.D[0].rel)); }},
+    {t: 'У годині 60 хв, а не 100: 170 хв = 2 год 50 хв.', show(K, X) { X.draw(X.D[4], 'carry2'); K.formula(F(X.D[4].rel)); }},
+    {t: 'У добі 24 год: 72 год = 3 доби. 48 + 3 = 51 доба.', show(K, X) { X.draw(X.D[5], 'carry'); K.formula(F(X.D[5].rel)); }}
   ]
 });
 
