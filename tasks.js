@@ -803,7 +803,7 @@ T[634] = {
   build(K) {
     const e = 8, X = {};
     // the faces take no shadows, or the edge bars would throw dark stripes across them
-    K.solidBox(K.root, e - .3, e - .3, e - .3, 0x8fb3e0, {r: .05, y: .15, line: 0}).receiveShadow = false;
+    K.solidBox(K.root, e - .3, e - .3, e - .3, 0x5a82bf, {r: .05, y: .15, line: 0}).receiveShadow = false;
     K.glassBox(K.root, e, e, e, {ca: 0x41526e, cb: 0x41526e, cc: 0x41526e, edge: .4, opacity: 0});
     X.P = corners(K, e, e, e, ['A', 'D', 'P', 'M', 'B', 'C', 'K', 'N']);
     X.V = vLabels(K, X.P, e / 2);
