@@ -541,16 +541,23 @@ function plan(K, w, h) {
   svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
   box.appendChild(svg); K.stage.appendChild(box);
   // the board is exactly as big as its drawing: under the formula plate, left of Bit, as large as that space allows
-  // the formula plate stays top left while it is short; once it grows tall it moves to the top right, above Bit, so the board keeps its size
-  const lay = () => {
-    const st = K.stage, sw = st.clientWidth, sh = st.clientHeight, fp = st.querySelector('.formula'), has = fp && fp.innerHTML;
-    const fh = has ? fp.offsetHeight : 0, fw = has ? fp.offsetWidth : 0, aw = sw * .64 - 12;
-    const scA = Math.min(aw / w, (sh - (has ? 12 + fh + 10 : 12) - 12) / h), scB = Math.min(Math.min(aw, sw - fw - 36) / w, (sh - 24) / h);
-    const right = has && scB > scA * 1.15, sc = Math.max(.1, right ? scB : scA);
-    if (fp) { fp.style.left = right ? 'auto' : ''; fp.style.right = right ? '12px' : ''; }
-    box.style.top = (right || !has ? 12 : 12 + fh + 10) + 'px'; box.style.width = w * sc + 'px'; box.style.height = h * sc + 'px';
+  // the board sits in the free middle of the stage (under the formula plate, left of Bit), centred, as large as fits;
+  // the drawing is cropped to what is shown right now, so nothing is tiny and no empty band is left
+  let vw = w, vh = h;
+  const fit = () => {
+    try { const b = svg.getBBox(); if (b.width > 10 && b.height > 10) { const p = 16; vw = b.width + 2 * p; vh = b.height + 2 * p; svg.setAttribute('viewBox', `${b.x - p} ${b.y - p} ${vw} ${vh}`); } } catch (e) {}
+    lay();
   };
-  K.stage.planLay = lay; addEventListener('resize', lay); if (window.ResizeObserver) new ResizeObserver(lay).observe(K.stage); lay();
+  const lay = () => {
+    const st = K.stage, sw = st.clientWidth, sh = st.clientHeight, fp = st.querySelector('.formula'), bit = st.querySelector('.bit2');
+    const top = (fp && fp.innerHTML ? fp.offsetTop + fp.offsetHeight : 0) + 12, right = bit && bit.offsetWidth ? bit.offsetLeft - 10 : sw - 12;
+    const aw = Math.max(50, right - 12), ah = Math.max(50, sh - top - 12), sc = Math.min(aw / vw, ah / vh);
+    box.style.left = 12 + (aw - vw * sc) / 2 + 'px'; box.style.top = top + (ah - vh * sc) / 2 + 'px';
+    box.style.width = vw * sc + 'px'; box.style.height = vh * sc + 'px';
+  };
+  let pend = 0; const later = () => { if (!pend) pend = requestAnimationFrame(() => { pend = 0; fit(); }); };
+  if (window.MutationObserver) new MutationObserver(later).observe(svg, {subtree: true, attributes: true, attributeFilter: ['style']});
+  K.stage.planLay = lay; addEventListener('resize', lay); if (window.ResizeObserver) new ResizeObserver(lay).observe(K.stage); later();
   const P = {svg,
     el(tag, a, parent) { const e = document.createElementNS(SVGNS, tag); for (const k in a) e.setAttribute(k, a[k]); (parent || svg).appendChild(e); return e; },
     g(parent) { return P.el('g', {}, parent); },
