@@ -357,9 +357,14 @@ T[685] = {
     K.glassBox(g2, 25 * s, 5 * s, 8 * s, {three: true, opacity: .1, edge: .26});
     X.box = K.solidBox(g2, 25 * s - .3, 5 * s - .3, 8 * s - .3, 0xff9a3d, {y: .15}); X.box.scale.y = .06;
     X.setH = k => { const h = Math.max(.06, k); X.box.scale.y = h; X.box.position.y = .15 + (5 * s - .3) / 2 * h; };
-    X.lA = K.label('a', K.V3(gx, -.4, 8 * s / 2 + 1.2), '25 см', 'a');
-    X.lB = K.label('b', K.V3(gx + 25 * s / 2 + 1.6, -.4, -.6), '8 см', 'b');
-    X.lH = K.label('c', K.V3(gx + 25 * s / 2 + 1.3, 5 * s / 2 + .4, 8 * s / 2 + .4), '?', 'c');
+    // measured edges get dimension lines outside the box, as in the other box tasks, so no label sits on an edge
+    const A = 25 * s, B = 8 * s, C = 5 * s, at = d => d.mid.clone().add(K.V3(gx, 0, 0));
+    const dA = K.dimLine(g2, K.C.a, [-A / 2, .25, B / 2 + 1.9], [A / 2, .25, B / 2 + 1.9], [0, 1, 0], 0);
+    const dB = K.dimLine(g2, K.C.b, [A / 2 + 1.9, .25, -B / 2], [A / 2 + 1.9, .25, B / 2], [0, 1, 0], 0);
+    const dC = K.dimLine(g2, K.C.c, [A / 2 + 1.3, 0, B / 2 + 1.3], [A / 2 + 1.3, C, B / 2 + 1.3], [1, 0, -1], 0);
+    X.lA = K.label('a', at(dA).add(K.V3(0, -.9, .9)), '25 см', 'a');
+    X.lB = K.label('b', at(dB).add(K.V3(1.4, -.6, 0)), '8 см', 'b');
+    X.lH = K.label('c', at(dC).add(K.V3(1.5, 0, 1)), '?', 'c');
     return X;
   },
   state(K, X, i) {
