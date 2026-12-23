@@ -350,7 +350,9 @@ T[685] = {
     const s = .4, X = {};
     const g1 = new K.THREE.Group(), g2 = new K.THREE.Group(); K.root.add(g1); K.root.add(g2);
     const gx = 1.2; g1.position.set(-7.6, 0, 0); g2.position.set(gx, 0, 0); X.g2 = g2;
-    X.cube = K.solidBox(g1, 10 * s, 10 * s, 10 * s, 0x5be37f);
+    // the cube is drawn the same way as the parallelepiped: a glass frame with a filling inside
+    K.glassBox(g1, 10 * s, 10 * s, 10 * s, {ca: 0x8d9bb3, cb: 0x8d9bb3, cc: 0x8d9bb3, opacity: .1, edge: .26});
+    X.cube = K.solidBox(g1, 10 * s - .3, 10 * s - .3, 10 * s - .3, 0x5be37f, {y: .15, edges: false});
     X.lCube = K.label('c', K.V3(-7.6, 5.8, 0), 'куб: ребро 10 см');
     // the parallelepiped is a glass box from the start: its bottom is the known part, its height is the question,
     // and once the height is found it fills with orange from the bottom up (no flat plate lying on the floor)
