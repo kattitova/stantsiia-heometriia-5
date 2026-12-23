@@ -994,11 +994,11 @@ T[678] = {
   cond: 'Знайдіть об\'єм фігури, зображеної на рисунку (розміри дано в сантиметрах): брусок <b class="ka">30</b> × <b class="kb">20</b> × <b class="kc">25</b> з вирізом зверху завширшки <b style="color:#ff8a2b">15</b> і завглибшки <b style="color:#ff8a2b">5</b>.',
   steps: ['Розбираємось', 'Цілий брусок', 'Виріз', 'Відповідь'],
   build(K) {
-    const k = .4, X = {}, col = 0x7f97bd; // mid blue-grey: a light block turns white under the lamp and the cut-out disappears
+    const k = .4, X = {}, col = 0x4a6898; // deep blue-grey: a light block turns white under the lamp and the cut-out disappears
     const box = (w, h, d, x, y, cc) => K.solidBox(K.root, w * k, h * k, d * k, cc || col, {x: x * k, y: y * k, r: .12});
     box(30, 20, 20, 0, 0); box(7.5, 5, 20, -11.25, 20); box(7.5, 5, 20, 11.25, 20);
     X.slot = box(15, 5, 20, 0, 20); X.slotMat = X.slot.material;
-    X.setSlot = mode => { X.slot.visible = mode !== 'gone'; X.slot.material.color.set(mode === 'cut' ? 0xff7a1a : col); X.slot.position.y = 22.5 * k; X.slot.material.transparent = false; X.slot.material.opacity = 1; };
+    X.setSlot = mode => { X.slot.visible = mode !== 'gone'; X.slot.material.color.set(mode === 'cut' ? 0xe0570a : col); X.slot.position.y = 22.5 * k; X.slot.material.transparent = false; X.slot.material.opacity = 1; };
     const a = 15 * k, c = 25 * k, b = 10 * k;
     X.dA = K.dimLine(K.root, K.C.a, [-a, .25, b + 1.4], [a, .25, b + 1.4]); K.label('a', K.V3(0, -.6, b + 2.2), '30', 'a');
     X.dB = K.dimLine(K.root, K.C.b, [a + 1.4, .25, -b], [a + 1.4, .25, b]); K.label('b', K.V3(a + 2.6, -.6, 0), '20', 'b');
