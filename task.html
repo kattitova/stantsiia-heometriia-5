@@ -138,6 +138,9 @@ html{scrollbar-width:thin;scrollbar-color:#33508a transparent}
 .steps{display:flex;gap:6px}
 .steps button{flex:1 1 0}
 .steps button.cur,.steps button.view{flex:2.4 1 0}
+/* with a plan the bar shows the plan: step 1 shrinks to its tick, the planned steps get the room for their names */
+.steps.planned button[data-s="1"]{flex:0 0 56px}
+.steps.planned button.cur,.steps.planned button.view{flex:1.3 1 0}
 .steps[hidden]{display:none}
 @media (max-width:1500px){.steps button:not(.cur):not(.view) .t{display:none}}
 /* short screens (tablet in a browser): everything a bit tighter so the keypad and all options fit */
@@ -228,7 +231,7 @@ setTimeout(() => { const l = document.getElementById('ld'); if (l && !l.hidden &
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/geometries/RoundedBoxGeometry.js"></script>
-<script src="tasks.js?v=1798032578"></script>
+<script src="tasks.js?v=1798032654"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -551,8 +554,7 @@ function drawSteps() {
   const st = S.solved ? 5 : stepOf(S.stage);
   const pl = !!(PLAN && S.planDone);
   $('steps').classList.toggle('planned', pl);
-  // with a plan the bar shows the plan: step 1 shrinks to its tick, the planned steps get the room for their names
-  $('steps').style.gridTemplateColumns = pl ? `64px repeat(${STEPS.length - 1},minmax(0,1fr))` : '';
+
   $('steps').innerHTML = STEPS.map((t, i) => {
     const n = i + 1, done = n < st || (S.solved && n === STEPS.length), on = n === st && !S.solved;
     return `<button class="${done ? 'done' : on ? 'cur' : ''}${view === n ? ' view' : ''}" data-s="${n}" ${done ? '' : 'disabled'} aria-label="Крок ${n}: ${t}${done ? ', пройдено' : ''}"><span class="n">${done ? '✓' : n}</span>${pl && n === 1 ? '' : `<span class="t">${t}</span>`}</button>`;
