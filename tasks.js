@@ -1098,6 +1098,166 @@ T[678] = {
   ]
 };
 // room backgrounds from Flow: every module has its own room, all with the same platform in the same place
+// ---------------- 493: equations on a balance scale (19x = 95, x · 22 = 132, 38x − 16x = 1474, y + 27y = 952, x : 25 = 16, 324 : x = 27) ----------------
+// the scale shows what an equation is: both sides weigh the same. Whatever is done, it is done to both pans, so the scale stays level
+function scales(K) {
+  const P = plan(K, 680, 450), X = {P}, cx = 340, top = 150, L = 230, ORG = '#ff9a3d', DK = '#2a1a10';
+  X.title = P.pill(cx, 36, '19x = 95', '#d77bff', null, 30);
+  const sc = X.sc = P.g();
+  P.el('path', {d: `M${cx - 70} 430 L${cx + 70} 430 L${cx + 40} 400 L${cx - 40} 400 Z`, fill: '#5d6b80', stroke: '#0a1020', 'stroke-width': 3}, sc);
+  P.el('rect', {x: cx - 9, y: top, width: 18, height: 252, rx: 6, fill: '#8d9bb3', stroke: '#0a1020', 'stroke-width': 3}, sc);
+  const beam = P.g(sc); P.el('rect', {x: cx - L - 14, y: top - 8, width: 2 * L + 28, height: 16, rx: 8, fill: '#c9d3df', stroke: '#0a1020', 'stroke-width': 3}, beam);
+  P.el('circle', {cx, cy: top, r: 13, fill: '#ffc531', stroke: '#0a1020', 'stroke-width': 3}, sc);
+  // a pan: two strings and a tray; its contents sit on the tray
+  const pan = () => { const g = P.g(sc), str = P.el('path', {d: 'M0 0 L-112 120 M0 0 L112 120', stroke: '#c9d3df', 'stroke-width': 3, fill: 'none'}, g);
+    P.el('path', {d: 'M-128 120 L128 120 L112 136 L-112 136 Z', fill: '#8d9bb3', stroke: '#0a1020', 'stroke-width': 3}, g); g.box = P.g(g); return g; };
+  const pl = pan(), pr = pan();
+  X.okMark = P.pill(cx, 92, '✓ ваги рівні', '#5be37f', sc, 22);
+  let ang = 0;
+  const place = a => { ang = a; const r = a * Math.PI / 180, dx = L * Math.cos(r), dy = L * Math.sin(r);
+    beam.setAttribute('transform', `rotate(${a} ${cx} ${top})`);
+    pl.setAttribute('transform', `translate(${cx - dx} ${top - dy})`); pr.setAttribute('transform', `translate(${cx + dx} ${top + dy})`); };
+  place(0);
+  X.tilt = (a, d = 500) => { const a0 = ang; K.anim(d, k => place(a0 + (a - a0) * K.ease(k))); };
+  // a wrong move: the scale tips over and comes back, so the child sees why it is wrong
+  X.wobble = (a = -12) => { X.tilt(a, 450); K.later(1300, () => X.tilt(0, 600)); };
+  const clear = g => { while (g.box.firstChild) g.box.removeChild(g.box.firstChild); };
+  // containers x: n boxes in rows on the left tray; lab = what is written in each (the letter or a found value); cross = the last k are crossed out
+  X.left = (n, lab = 'x', o = {}) => {
+    clear(pl); const per = n <= 5 ? n : n <= 12 ? Math.ceil(n / 2) : 10, rows = Math.ceil(n / per), sz = Math.min(46, Math.floor(224 / per) - 3);
+    for (let i = 0; i < n; i++) {
+      const c = i % per, r = Math.floor(i / per), x = -((per - 1) * (sz + 3)) / 2 + c * (sz + 3) - sz / 2, y = 118 - (r + 1) * (sz + 3);
+      const crossed = o.cross && i >= n - o.cross, g = P.g(pl.box);
+      P.el('rect', {x, y, width: sz, height: sz, rx: sz * .18, fill: crossed ? '#5d3a2a' : o.one && i === 0 ? '#ffc531' : ORG, stroke: DK, 'stroke-width': 2}, g);
+      P.text(x + sz / 2, y + sz / 2, lab, {'font-size': Math.max(11, sz * (String(lab).length > 1 ? .46 : .6)), style: 'fill:#2a1500'}, g);
+      if (crossed) P.el('path', {d: `M${x + 3} ${y + 3} L${x + sz - 3} ${y + sz - 3} M${x + sz - 3} ${y + 3} L${x + 3} ${y + sz - 3}`, stroke: '#ff6b6b', 'stroke-width': 3}, g);
+    }
+  };
+  // one wide box with its own label (x : 25 is one of 25 equal parts of x; drawn as a thin slice)
+  X.leftOne = (lab, wd = 120, ht = 46) => { clear(pl); const g = P.g(pl.box);
+    P.el('rect', {x: -wd / 2, y: 116 - ht, width: wd, height: ht, rx: 9, fill: ORG, stroke: DK, 'stroke-width': 2}, g); P.text(0, 116 - ht / 2, lab, {'font-size': 24, style: 'fill:#2a1500'}, g); };
+  // the weight on the right tray
+  X.right = t => { clear(pr); const w = Math.max(84, String(t).length * 17 + 34), g = P.g(pr.box);
+    P.el('path', {d: `M${-w / 2} 116 L${w / 2} 116 L${w / 2 - 12} 62 L${-w / 2 + 12} 62 Z`, fill: '#c9d3df', stroke: '#0a1020', 'stroke-width': 3}, g);
+    P.el('rect', {x: -9, y: 50, width: 18, height: 14, rx: 4, fill: '#8d9bb3', stroke: '#0a1020', 'stroke-width': 2}, g);
+    P.text(0, 90, t, {'font-size': 25, style: 'fill:#13203a'}, g); };
+  // 324 : x = 27 - here x is the number of equal parts, so a bar cut into parts of 27 shows it better than a scale
+  const bar = X.bar = P.g(), bx = 60, bw = 560, by = 190;
+  P.el('rect', {x: bx, y: by, width: bw, height: 70, rx: 10, fill: '#2f86e8', stroke: '#0a1020', 'stroke-width': 3}, bar);
+  P.pill(cx, by - 40, '324 - уся енергія', '#38d6ff', bar, 24);
+  X.segs = []; for (let i = 0; i < 12; i++) { const g = P.g(bar), x = bx + i * bw / 12;
+    P.el('rect', {x: x + 3, y: by + 4, width: bw / 12 - 6, height: 62, rx: 7, fill: i % 2 ? '#8fd3ff' : '#5cc0f5'}, g); P.text(x + bw / 24, by + 35, '27', {'font-size': 21, style: 'fill:#0b1a33'}, g); g.n = P.text(x + bw / 24, by + 92, String(i + 1), {'font-size': 22}, g); X.segs.push(g); }
+  X.lParts = P.pill(cx, by + 140, 'частин по 27 - x = ?', '#d77bff', bar, 24);
+  X.mode = m => { P.show(sc, m === 'scale'); P.show(bar, m === 'bar'); };
+  X.parts = (n, nums) => X.segs.forEach((s, i) => { P.show(s, i < n); P.show(s.n, !!nums); });
+  return X;
+}
+T[493] = {
+  mod: 11, modName: 'Реактор', plan: true, bg: 'bg-m8.webp',
+  cond: 'Розв\'яжіть рівняння: 1) 19x = 95; 2) x · 22 = 132; 3) 38x − 16x = 1474; 4) y + 27y = 952; 5) x : 25 = 16; 6) 324 : x = 27.',
+  steps: ['Розбираємось', 'Множник', 'Подібні', 'Ділення'],
+  build(K) {
+    const X = scales(K);
+    // what the board shows at the start of each stage
+    const S = [
+      () => { X.mode('scale'); X.title.set('19x = 95'); X.left(19); X.right('95'); },
+      () => { X.mode('scale'); X.title.set('19x = 95'); X.left(19); X.right('95'); },
+      () => { X.mode('scale'); X.title.set('x = 95 : 19'); X.left(1); X.right('95 : 19'); },
+      () => { X.mode('scale'); X.title.set('Перевірка: x = 5'); X.left(19, '5'); X.right('95'); },
+      () => { X.mode('scale'); X.title.set('x · 22 = 132'); X.left(22); X.right('132'); },
+      () => { X.mode('scale'); X.title.set('Перевірка: x = 6'); X.left(22, '6'); X.right('132'); },
+      () => { X.mode('scale'); X.title.set('38x − 16x = 1474'); X.left(38, 'x', {cross: 16}); X.right('1474'); },
+      () => { X.mode('scale'); X.title.set('22x = 1474'); X.left(22); X.right('1474'); },
+      () => { X.mode('scale'); X.title.set('Перевірка: x = 67'); X.left(22, '67'); X.right('1474'); },
+      () => { X.mode('scale'); X.title.set('y + 27y = 952'); X.left(28, 'y', {one: true}); X.right('952'); },
+      () => { X.mode('scale'); X.title.set('28y = 952'); X.left(28, 'y'); X.right('952'); },
+      () => { X.mode('scale'); X.title.set('Перевірка: y = 34'); X.left(28, '34'); X.right('952'); },
+      () => { X.mode('scale'); X.title.set('x : 25 = 16'); X.leftOne('x : 25', 74, 40); X.right('16'); },
+      () => { X.mode('scale'); X.title.set('x = 16 · 25'); X.leftOne('x', 170, 84); X.right('16 · 25'); },
+      () => { X.mode('scale'); X.title.set('Перевірка: x = 400'); X.leftOne('400 : 25', 120, 46); X.right('16'); },
+      () => { X.mode('bar'); X.title.set('324 : x = 27'); X.parts(12, false); P.show(X.lParts); X.lParts.set('частин по 27 - x = ?'); },
+      () => { X.mode('bar'); X.title.set('324 : x = 27'); X.parts(12, false); X.lParts.set('частин по 27 - x = ?'); },
+      () => { X.mode('bar'); X.title.set('Перевірка: x = 12'); X.parts(12, true); X.lParts.set('12 частин по 27'); }
+    ], P = X.P;
+    X.scene = i => { X.tilt(0, 1); P.show(X.okMark, [3, 5, 8, 11, 14].includes(i)); S[Math.min(i, S.length - 1)](); };
+    return X;
+  },
+  state(K, X, i) {
+    X.scene(i);
+    const rec = [
+      [0, 3, '19x = 95', '=x = 95 : 19 = 5'], [4, 5, 'x · 22 = 132', '=x = 132 : 22 = 6'], [6, 8, '38x − 16x = 1474', '22x = 1474', '=x = 1474 : 22 = 67'],
+      [9, 11, 'y + 27y = 952', '28y = 952', '=y = 952 : 28 = 34'], [12, 14, 'x : 25 = 16', '=x = 16 · 25 = 400'], [15, 17, '324 : x = 27', '=x = 324 : 27 = 12']];
+    const r = rec.find(q => i <= q[1]) || rec[rec.length - 1], done = i > r[1] - 1 || i >= 18;
+    K.formula(F(...r.slice(2).filter((s, j, a) => !s.startsWith('=') || done || i === r[1])));
+  },
+  flow: [
+    {step: 1, kind: 'choice', say: 'Привіт! На вагах 19 однакових контейнерів x і гиря 95, ваги рівні. Що означає розв\'язати 19x = 95?', opts: [
+      {t: 'Знайти, скільки важить один контейнер x, щоб ваги були рівні.', ok: true},
+      {t: 'Помножити 19 на 95.', h: 'Це просто дія з числами. Усі 19 контейнерів разом важать 95, а невідомо, скільки важить один.'},
+      {t: 'Знайти, скільки важать усі контейнери разом.', h: 'Усі разом важать 95 - це вже видно на вагах. Невідомо, скільки важить один контейнер x.'}]},
+    {step: 2, kind: 'choice', say: 'Що зробити, щоб ліворуч лишився один x, а ваги не перехилилися?', enter(K, X) { X.scene(1); },
+      ok(K, X) { X.scene(2); }, opts: [
+      {t: 'Поділити обидві шальки на 19.', ok: true},
+      {t: 'Поділити на 19 лише ліву шальку.', h: 'Ваги перехилилися! Що робимо з однією шалькою, те саме робимо з другою.', onBad(K, X) { X.left(1); X.wobble(14); K.later(1900, () => X.left(19)); }},
+      {t: 'Відняти 19 від обох шальок.', h: '19x - це 19 однакових контейнерів, а не x + 19. Щоб лишився один, ділимо на 19 рівних частин.', onBad(K, X) { X.wobble(-8); }}]},
+    {step: 2, kind: 'input', big: true, say: 'На кожну з 19 частин лівої шальки - один x. Скільки важить один x?', enter(K, X) { X.scene(2); }, okDelay: 900,
+      fields: [{pre: 'x = 95 {:} 19 =', want: 5, hints: {114: 'Ти додав. Ділимо гирю на 19 рівних частин.', 76: 'Ти відняв. Ділимо гирю на 19 рівних частин.', 1805: 'Ти помножив. Ділимо гирю на 19 рівних частин.'}, hint: '19 · 5 = 95. Скільки разів 19 вміщується в 95?'}],
+      ok(K, X) { X.right('5'); }},
+    {step: 2, kind: 'input', big: true, say: 'Перевіримо! Підстав x = 5: скільки важать 19 контейнерів по 5?', enter(K, X) { X.scene(3); }, okHint: 'Ваги рівні - рівняння розв\'язано правильно!',
+      fields: [{pre: '19 {·} 5 =', want: 95, hints: {24: 'Ти додав. 19 контейнерів по 5 - це множення.', 14: 'Ти відняв. 19 контейнерів по 5 - це множення.'}, hint: '19 · 5 = 10 · 5 + 9 · 5.'}]},
+    {step: 2, kind: 'input', big: true, say: 'Друге рівняння: x · 22 = 132. Тут 22 контейнери x. Поділи обидві шальки на 22.', enter(K, X) { X.scene(4); }, okDelay: 900,
+      fields: [{pre: 'x = 132 {:} 22 =', want: 6, hints: {154: 'Ти додав. Щоб лишився один x, ділимо на 22.', 110: 'Ти відняв. Щоб лишився один x, ділимо на 22.', 2904: 'Ти помножив. Щоб лишився один x, ділимо на 22.'}, hint: '22 · 6 = 132. Скільки разів 22 вміщується в 132?'}],
+      ok(K, X) { X.left(1); X.right('6'); }},
+    {step: 2, kind: 'input', big: true, say: 'Перевір: 22 контейнери по 6 - це скільки?', enter(K, X) { X.scene(5); }, okHint: 'Ваги рівні! x = 6.',
+      fields: [{pre: '6 {·} 22 =', want: 132, hints: {28: 'Ти додав. 22 контейнери по 6 - це множення.', 16: 'Ти відняв. 22 контейнери по 6 - це множення.'}, hint: '6 · 20 = 120, і ще 6 · 2.'}]},
+    {step: 3, kind: 'input', big: true, say: 'Третє рівняння: ліворуч 38 контейнерів x, а 16 з них забирають. Скільки контейнерів x залишиться?', enter(K, X) { X.scene(6); }, okDelay: 900,
+      fields: [{pre: '38x − 16x = (38 {−} 16)', post: 'x', want: 22, signHints: {'+': 'Контейнери забирають, тож віднімаємо: 38 − 16.', '·': 'Контейнери забирають, тож віднімаємо: 38 − 16.', ':': 'Контейнери забирають, тож віднімаємо: 38 − 16.'}, hints: {54: 'Ти додав. 16 контейнерів забирають.'}, hint: '38 − 16 = 38 − 10 − 6.'}],
+      ok(K, X) { X.left(22); }},
+    {step: 3, kind: 'input', big: true, say: 'Тепер 22x = 1474. Поділи обидві шальки на 22.', enter(K, X) { X.scene(7); }, okDelay: 900,
+      fields: [{pre: 'x = 1474 {:} 22 =', want: 67, hints: {1496: 'Ти додав. Щоб лишився один x, ділимо на 22.', 1452: 'Ти відняв. Щоб лишився один x, ділимо на 22.'}, hint: '22 · 60 = 1320, залишається 154. А 154 : 22 = ?'}],
+      ok(K, X) { X.left(1); X.right('67'); }},
+    {step: 3, kind: 'input', big: true, say: 'Перевір: 22 контейнери по 67.', enter(K, X) { X.scene(8); }, okHint: 'Ваги рівні! x = 67.',
+      fields: [{pre: '22 {·} 67 =', want: 1474, hints: {89: 'Ти додав. 22 контейнери по 67 - це множення.', 45: 'Ти відняв. Тут множення.'}, hint: '67 · 20 = 1340, і ще 67 · 2 = 134.'}]},
+    {step: 3, kind: 'input', big: true, say: 'Четверте: y + 27y = 952. Жовтий контейнер - це y, тобто 1y. Скільки всього контейнерів y?', enter(K, X) { X.scene(9); }, okDelay: 900,
+      fields: [{pre: 'y + 27y = (1 {+} 27)', post: 'y', want: 28, signHints: {'−': 'Контейнери додаються: один y і ще 27.', '·': 'Контейнери додаються: один y і ще 27.', ':': 'Контейнери додаються: один y і ще 27.'}, hints: {27: 'Не забудь жовтий контейнер: y - це 1y.'}, hint: 'y - це 1y. 1 + 27 = ?'}],
+      ok(K, X) { X.left(28); }},
+    {step: 3, kind: 'input', big: true, say: 'Тепер 28y = 952. Поділи обидві шальки на 28.', enter(K, X) { X.scene(10); }, okDelay: 900,
+      fields: [{pre: 'y = 952 {:} 28 =', want: 34, hints: {980: 'Ти додав. Ділимо на 28.', 924: 'Ти відняв. Ділимо на 28.', 952: '952 : 27 не ділиться націло. Контейнерів 28, не забудь y = 1y.'}, hint: '28 · 30 = 840, залишається 112. А 112 : 28 = ?'}],
+      ok(K, X) { X.left(1, 'y'); X.right('34'); }},
+    {step: 3, kind: 'input', big: true, say: 'Перевір: 28 контейнерів по 34.', enter(K, X) { X.scene(11); }, okHint: 'Ваги рівні! y = 34.',
+      fields: [{pre: '28 {·} 34 =', want: 952, hints: {62: 'Ти додав. Тут множення.', 6: 'Ти відняв. Тут множення.'}, hint: '34 · 28 = 34 · 30 − 34 · 2.'}]},
+    {step: 4, kind: 'choice', say: 'П\'яте: x : 25 = 16. Ліворуч лише одна з 25 рівних частин x. Як отримати цілий x?', enter(K, X) { X.scene(12); }, ok(K, X) { X.scene(13); }, opts: [
+      {t: 'Помножити обидві шальки на 25.', ok: true},
+      {t: 'Поділити обидві шальки на 25.', h: 'Тоді шматок стане ще меншим. Щоб скласти цілий x з 25 частин, множимо на 25.', onBad(K, X) { X.wobble(-8); }},
+      {t: 'Помножити на 25 лише ліву шальку.', h: 'Ваги перехилилися! Що робимо з однією шалькою, те саме робимо з другою.', onBad(K, X) { X.leftOne('x', 170, 84); X.wobble(14); K.later(1900, () => X.leftOne('x : 25', 74, 40)); }}]},
+    {step: 4, kind: 'input', big: true, say: 'Цілий x - це 25 частин по 16. Скільки важить x?', enter(K, X) { X.scene(13); }, okDelay: 900,
+      fields: [{pre: 'x = 16 {·} 25 =', want: 400, hints: {41: 'Ти додав. 25 частин по 16 - це множення.', 9: 'Ти відняв. 25 частин по 16 - це множення.'}, hint: '16 · 25 = 4 · 4 · 25 = 4 · 100.'}],
+      ok(K, X) { X.right('400'); }},
+    {step: 4, kind: 'input', big: true, say: 'Перевір: поділи 400 на 25 рівних частин.', enter(K, X) { X.scene(14); }, okHint: 'Ваги рівні! x = 400.',
+      fields: [{pre: '400 {:} 25 =', want: 16, hints: {425: 'Ти додав. Ділимо на 25 частин.', 375: 'Ти відняв. Ділимо на 25 частин.'}, hint: '25 · 4 = 100, а в 400 - чотири сотні.'}]},
+    {step: 4, kind: 'choice', say: 'Шосте: 324 : x = 27. Тут x - дільник: 324 поділили на x рівних частин, і в кожній 27. Як знайти x?', enter(K, X) { X.scene(15); }, opts: [
+      {t: 'x = 324 : 27 - скільки разів 27 вміщується в 324.', ok: true},
+      {t: 'x = 324 · 27.', h: 'Частин не може бути більше, ніж 324. Шукаємо, скільки разів 27 вміщується в 324.'},
+      {t: 'x = 27 : 324.', h: '27 менше за 324 і на 324 не ділиться. Шукаємо, скільки частин по 27 у 324.'}]},
+    {step: 4, kind: 'input', big: true, say: 'Скільки частин по 27 вміщується в 324?', enter(K, X) { X.scene(16); }, okDelay: 900,
+      fields: [{pre: 'x = 324 {:} 27 =', want: 12, hints: {351: 'Ти додав. Шукаємо, скільки разів 27 вміщується в 324: ділимо.', 297: 'Ти відняв. Шукаємо, скільки разів 27 вміщується в 324: ділимо.', 8748: 'Ти помножив. Шукаємо, скільки разів 27 вміщується в 324: ділимо.'}, hint: '27 · 10 = 270, залишається 54. А 54 : 27 = ?'}],
+      ok(K, X) { X.parts(12, true); X.lParts.set('12 частин по 27'); }},
+    {step: 4, kind: 'input', big: true, say: 'Перевір: поділи 324 на 12 частин - чи буде в кожній 27?', enter(K, X) { X.scene(17); }, okHint: 'Так! x = 12.',
+      fields: [{pre: '324 {:} 12 =', want: 27, hints: {336: 'Ти додав. Ділимо 324 на 12 частин.', 312: 'Ти відняв. Ділимо 324 на 12 частин.'}, hint: '12 · 25 = 300, залишається 24. А 24 : 12 = ?'}]}
+  ],
+  done: 'Усі шість рівнянь розв\'язано! Реактор працює.',
+  solution: '1) 19x = 95, x = 95 : 19, <b>x = 5</b>.<br>2) x · 22 = 132, x = 132 : 22, <b>x = 6</b>.<br>3) 38x − 16x = 1474, 22x = 1474, x = 1474 : 22, <b>x = 67</b>.<br>4) y + 27y = 952, 28y = 952, y = 952 : 28, <b>y = 34</b>.<br>5) x : 25 = 16, x = 16 · 25, <b>x = 400</b>.<br>6) 324 : x = 27, x = 324 : 27, <b>x = 12</b>.',
+  recap: {1: 'Розв\'язати рівняння - знайти x, при якому ваги рівні.', 2: '19x = 95, <b>x = 5</b>; x · 22 = 132, <b>x = 6</b>', 3: '38x − 16x = 1474, <b>x = 67</b>; y + 27y = 952, <b>y = 34</b>', 4: 'x : 25 = 16, <b>x = 400</b>; 324 : x = 27, <b>x = 12</b>'},
+  ex: [
+    {t: 'Рівняння - це ваги в рівновазі: 19 контейнерів x важать стільки, скільки гиря 95.', show(K, X) { T[493].state(K, X, 0); }},
+    {t: 'Ділимо обидві шальки на 19: ліворуч один x, праворуч 95 : 19 = 5. Отже, x = 5.', show(K, X) { T[493].state(K, X, 2); X.right('95 : 19 = 5'); }},
+    {t: 'Перевірка: 19 · 5 = 95. Ваги рівні - відповідь правильна.', show(K, X) { T[493].state(K, X, 3); }},
+    {t: 'Якщо контейнери забирають чи додають, спершу рахуємо, скільки їх лишилось: 38x − 16x = 22x.', show(K, X) { T[493].state(K, X, 6); }},
+    {t: 'x : 25 - це одна з 25 рівних частин x. Множимо обидві шальки на 25: x = 16 · 25 = 400.', show(K, X) { T[493].state(K, X, 13); }},
+    {t: 'У 324 : x = 27 x - кількість частин: x = 324 : 27 = 12.', show(K, X) { T[493].state(K, X, 17); }}
+  ]
+};
+
 const ROOMS = {1: [634], 2: [633], 3: [643, 644], 4: [645], 5: [629, 630, 635], 7: [662, 667, 669, 674, 678], 8: [685]};
 for (const [m, list] of Object.entries(ROOMS)) for (const n of list) if (T[n]) {
   T[n].bg = T[n].bg || `bg-m${m}.webp`;
