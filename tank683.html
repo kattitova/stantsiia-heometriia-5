@@ -785,14 +785,14 @@ function readSpot(c, ms, done) {
   document.body.append(sh, ar);
   let t, over = false;
   const end = () => { if (over) return; over = true; clearTimeout(t); sh.remove(); ar.remove(); c.classList.remove('read'); done && done(); };
-  sh.onclick = end; t = setTimeout(end, ms);
+  sh.onclick = end; t = setTimeout(end, ms || Math.min(9000, 2500 + c.textContent.length * 40));
 }
 function stepStart() {
   hint = null; view = null; optsReady = false; render(); syncVisual();
   const s = $('say'); if (s) s.classList.add('glow');
   const start = S.step === 1 && !S.solved, c = document.querySelector('.cond');
   const ready = () => { optsReady = true; const o = $('opts'); if (o) o.classList.remove('dim'); };
-  if (start && !RM) readSpot(c, 4000, () => setTimeout(ready, 900));
+  if (start && !RM) readSpot(c, 0, () => setTimeout(ready, 900));
   else setTimeout(ready, RM ? 0 : 2500);
   save();
 }

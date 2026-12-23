@@ -239,7 +239,7 @@ setTimeout(() => { const l = document.getElementById('ld'); if (l && !l.hidden &
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/geometries/RoundedBoxGeometry.js"></script>
-<script src="tasks.js?v=1798056244"></script>
+<script src="tasks.js?v=1798056393"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -733,7 +733,7 @@ function readSpot(c, ms, done) {
   document.body.append(sh, ar);
   let t, over = false;
   const end = () => { if (over) return; over = true; clearTimeout(t); sh.remove(); ar.remove(); c.classList.remove('read'); done && done(); };
-  sh.onclick = end; t = setTimeout(end, ms);
+  sh.onclick = end; t = setTimeout(end, ms || Math.min(9000, 2500 + c.textContent.length * 40));
 }
 function enterStage(first) {
   const st = cur();
@@ -746,7 +746,7 @@ function enterStage(first) {
     // the very first screen of a task: the condition pulses gold and the options wait a little longer, so the child reads the task before choosing
     const start = S.stage === 0 && !S.solved;
     const ready = () => { optsReady = true; const o = $('opts'); if (o) o.classList.remove('dim'); };
-    if (start) readSpot($('cond'), 4000, () => { if (st.kind === 'choice') later(900, ready); });
+    if (start) readSpot($('cond'), 0, () => { if (st.kind === 'choice') later(900, ready); });
     else if (st.kind === 'choice') later(2500, ready);
   }
   save();
