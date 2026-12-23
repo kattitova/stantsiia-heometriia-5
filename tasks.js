@@ -35,7 +35,7 @@ const HL = 0xff3d8b, OKC = 0x5be37f;
 let pulseOn = false; const pulses = [];
 function pulse(K, mat, base) {
   pulses.push({mat, base});
-  if (!pulseOn) { pulseOn = true; K.tickers.push(now => { const k = .55 + .45 * Math.sin(now / 160); for (const p of pulses) p.mat.opacity = p.base * k; }); }
+  if (!pulseOn) { pulseOn = true; K.tickers.push(now => { const k = .8 + .2 * Math.sin(now / 160); /* pulses but never fades out */ for (const p of pulses) p.mat.opacity = p.base * k; }); }
 }
 function hlMat(K, color, op, blink) { const m = new K.THREE.MeshBasicMaterial({color, transparent: true, opacity: op, depthTest: false, depthWrite: false, side: K.THREE.DoubleSide}); if (blink) pulse(K, m, op); return m; }
 function hlRod(K, a, b, color, r, blink, parent) {
@@ -44,7 +44,7 @@ function hlRod(K, a, b, color, r, blink, parent) {
 }
 function hlFace(K, pts, color, blink) {
   const m = quad(K, pts, color, .38); m.material = hlMat(K, color, .38, blink); m.renderOrder = 14;
-  for (let i = 0; i < 4; i++) { const r = hlRod(K, pts[i], pts[(i + 1) % 4], color, .16, blink, m); r.visible = true; }
+  for (let i = 0; i < 4; i++) { const r = hlRod(K, pts[i], pts[(i + 1) % 4], color, .26, blink, m); r.visible = true; }
   return m;
 }
 function hlDot(K, p, color) { const m = new K.THREE.Mesh(new K.THREE.SphereGeometry(.85, 18, 14), hlMat(K, color, 1, true)); m.renderOrder = 16; m.position.copy(p); K.root.add(m); m.visible = false; return m; }
@@ -707,7 +707,7 @@ function box178(K) {
   X.V = vLabels(K, X.P, 3 * k);
   const faces = {}, rods = {}, cols = {o: K.C.org};
   X.face = (name, col = HL) => { const key = name + col; if (!faces[key]) faces[key] = hlFace(K, name.split('').map(n => X.P[n]), col, col === HL); faces[key].visible = true; return faces[key]; };
-  X.edge = (name, col = HL) => { const key = name + col; if (!rods[key]) rods[key] = hlRod(K, X.P[name[0]], X.P[name[1]], col, col === HL ? .3 : .26, col === HL); rods[key].visible = true; return rods[key]; };
+  X.edge = (name, col = HL) => { const key = name + col; if (!rods[key]) rods[key] = hlRod(K, X.P[name[0]], X.P[name[1]], col, col === HL ? .42 : .3, col === HL); if (col === HL) { const glow = hlRod(K, X.P[name[0]], X.P[name[1]], col, .8, true, rods[key]); glow.material.opacity = .3; pulses[pulses.length - 1].base = .3; glow.position.set(0, 0, 0); glow.quaternion.identity(); glow.visible = true; } rods[key].visible = true; return rods[key]; };
   X.vtx = hlDot(K, X.P.K, HL);
   X.clear = () => { for (const f of Object.values(faces)) f.visible = false; for (const r of Object.values(rods)) r.visible = false; X.vtx.visible = false; };
   X.centre = name => name.split('').reduce((s, n) => s.add(X.P[n]), K.V3(0, 0, 0)).multiplyScalar(.25);
