@@ -1508,10 +1508,10 @@ function bars(K) {
       if (typeof it === 'string') { P.text(x + 17, y, it, {'font-size': 34}, g); x += 34; continue; }
       if (it.num) { P.el('rect', {x: x + 4, y: y - BH / 2, width: 62, height: BH, rx: 10, fill: '#c9d3df', stroke: '#0a1020', 'stroke-width': 3}, g); P.text(x + 35, y, it.num, {'font-size': 26, style: 'fill:#13203a'}, g); x += 70; continue; }
       if (it.cross) { // the taken containers: dark, crossed, with their own label under them
-        const w = Math.max(40, it.c * X.u), x0 = last.x + last.w - w;
+        const w = Math.max(40, it.cross * X.u), x0 = last.x + last.w - w;
         P.el('rect', {x: x0, y: y - BH / 2, width: w, height: BH, rx: 8, fill: '#5d3a2a', stroke: '#ff6b6b', 'stroke-width': 3}, g);
         P.el('path', {d: `M${x0 + 4} ${y - BH / 2 + 4} L${x0 + w - 4} ${y + BH / 2 - 4} M${x0 + w - 4} ${y - BH / 2 + 4} L${x0 + 4} ${y + BH / 2 - 4}`, stroke: '#ff6b6b', 'stroke-width': 3}, g);
-        P.pill(x0 + w / 2, y + BH / 2 + 26, '−' + (it.c === 1 ? '' : it.c) + it.v, '#ff6b6b', g, 20);
+        P.pill(x0 + w / 2, y + BH / 2 + 26, '−' + (it.cross === 1 ? '' : it.cross) + it.v, '#ff6b6b', g, 20);
         continue;
       }
       const w = bw(it), col = COL[it.col || 0];
