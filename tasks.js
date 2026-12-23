@@ -1370,29 +1370,34 @@ T[520] = {
 
 // ---------------- 522: equations with a bracket: the part with x goes under a lid "?", is found, then the lid comes off ----------------
 function lids(K) {
-  const P = plan(K, 680, 420), X = {P}, cx = 340, fs = 36, LID = '#d77bff', ORG = '#ff9a3d';
-  const cw = ch => ch === ' ' ? .27 : '():'.includes(ch) ? .34 : .62, wd = s => [...s].reduce((a, c) => a + cw(c) * fs, 0);
+  const P = plan(K, 680, 420), X = {P}, cx = 340, fs = 30, LID = '#d77bff', ORG = '#ff9a3d';
+  // a fixed frame: the board keeps one size whatever the rows hold, so the equation is not blown up and nothing jumps
+  P.el('rect', {x: 0, y: 10, width: 680, height: 350, fill: 'none'});
   const parse = s => s.split(/(x)/).filter(Boolean).map(t => t === 'x' ? {x: 1} : t); // every x becomes an orange box
-  const rows = [0, 1, 2, 3].map(() => P.g()), RY = [50, 140, 230, 320];
-  const pw = p => typeof p === 'string' ? wd(p) : p.x ? fs * .95 : p.lid !== undefined ? (p.open ? wd(p.lid) + 16 : Math.max(fs * 1.4, wd(p.lid))) : 0;
+  const rows = [0, 1, 2, 3].map(() => P.g()), RY = [50, 135, 220, 305];
+  const tw = e => { try { const w = e.getComputedTextLength(); if (w > 0) return w; } catch (er) {} return [...e.textContent].reduce((a, c) => a + (c === ' ' ? .27 : '():'.includes(c) ? .34 : .6) * fs, 0); };
+  const txt = (g, x, y, t) => P.text(x, y, t, {'font-size': fs, 'text-anchor': 'start', style: 'white-space:pre'}, g);
+  const xbox = (g, x, y) => { const w = fs * .95; P.el('rect', {x: x + 2, y: y - fs * .48, width: w - 4, height: fs * .96, rx: 7, fill: ORG, stroke: '#2a1a10', 'stroke-width': 2}, g); P.text(x + w / 2, y, 'x', {'font-size': fs * .8, style: 'fill:#2a1500'}, g); return w; };
+  // draws parts left to right, measuring each piece, then centres the row
   const draw = (g, y, parts) => {
     while (g.firstChild) g.removeChild(g.firstChild);
     if (!parts) return;
-    parts = parts.flatMap(p => typeof p === 'string' ? parse(p) : [p]);
-    let x = cx - parts.reduce((a, p) => a + pw(p), 0) / 2;
-    for (const p of parts) {
-      const w = pw(p);
-      if (typeof p === 'string') P.text(x, y, p, {'font-size': fs, 'text-anchor': 'start', style: 'white-space:pre'}, g);
-      else if (p.x) { P.el('rect', {x: x + 2, y: y - fs * .48, width: w - 4, height: fs * .96, rx: 8, fill: ORG, stroke: '#2a1a10', 'stroke-width': 2}, g); P.text(x + w / 2, y, 'x', {'font-size': fs * .8, style: 'fill:#2a1500'}, g); }
-      else if (p.open) { // the part that will go under the lid, framed so the child sees which part it is
-        P.el('rect', {x, y: y - fs * .62, width: w, height: fs * 1.24, rx: 12, fill: 'rgba(215,123,255,.14)', stroke: LID, 'stroke-width': 3, 'stroke-dasharray': '8 6'}, g);
-        let xx = x + 8; for (const q of parse(p.lid)) { const qw = pw(q); if (typeof q === 'string') P.text(xx, y, q, {'font-size': fs, 'text-anchor': 'start', style: 'white-space:pre'}, g); else { P.el('rect', {x: xx + 2, y: y - fs * .48, width: qw - 4, height: fs * .96, rx: 8, fill: ORG, stroke: '#2a1a10', 'stroke-width': 2}, g); P.text(xx + qw / 2, y, 'x', {'font-size': fs * .8, style: 'fill:#2a1500'}, g); } xx += qw; }
-      } else { // the lid
-        P.el('rect', {x, y: y - fs * .62, width: w, height: fs * 1.24, rx: 12, fill: LID, stroke: '#3a1050', 'stroke-width': 3}, g);
-        P.text(x + w / 2, y, '?', {'font-size': fs, style: 'fill:#2a0a3a'}, g);
+    const inner = P.g(g); let x = 0;
+    const seq = (list, gg) => { for (const q of list) x += q.x ? xbox(gg, x, y) : tw(txt(gg, x, y, q)); };
+    for (const p of parts.flatMap(p => typeof p === 'string' ? parse(p) : [p])) {
+      if (typeof p === 'string' || p.x) { seq([p], inner); continue; }
+      if (p.open) { // the part that will go under the lid, framed so the child sees which part it is
+        const x0 = x; x += 8; seq(parse(p.lid), inner); x += 8;
+        const r = P.el('rect', {x: x0, y: y - fs * .66, width: x - x0, height: fs * 1.32, rx: 12, fill: 'rgba(215,123,255,.14)', stroke: LID, 'stroke-width': 3, 'stroke-dasharray': '8 6'}, inner);
+        inner.insertBefore(r, inner.firstChild);
+      } else { // the lid: as wide as what it hides
+        const probe = P.g(inner), x0 = x; seq(parse(p.lid || '?'), probe); const w = Math.max(fs * 1.4, x - x0); inner.removeChild(probe); x = x0;
+        P.el('rect', {x, y: y - fs * .66, width: w, height: fs * 1.32, rx: 12, fill: LID, stroke: '#3a1050', 'stroke-width': 3}, inner);
+        P.text(x + w / 2, y, '?', {'font-size': fs, style: 'fill:#2a0a3a'}, inner); x += w;
       }
-      x += w;
+      x += 4;
     }
+    inner.setAttribute('transform', `translate(${cx - x / 2} 0)`);
   };
   X.rows = list => rows.forEach((g, k) => draw(g, RY[k], list[k]));
   return X;
