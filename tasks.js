@@ -1496,7 +1496,7 @@ T[522] = {
 function bars(K) {
   const P = plan(K, 680, 330), X = {P}, cx = 340, BH = 58, COL = ['#ff9a3d', '#ffc531', '#5be37f', '#8fd3ff'];
   X.title = P.pill(cx, 26, '', '#e0a46a', null, 32);
-  const rows = [P.g(), P.g(), P.g()], RY = [110, 210, 290];
+  const rows = [P.g(), P.g(), P.g()], RY = [128, 262, 345];
   X.u = 20;
   const bw = it => Math.max(44, it.c * X.u);
   X.row = (k, items) => {
