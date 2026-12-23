@@ -289,13 +289,13 @@ T[667] = {
     X.b1 = K.glassBox(g1, 20 * s, 30 * s, 15 * s, {ca: K.C.a, cb: K.C.a, cc: K.C.a});
     X.b2 = K.glassBox(g2, 45 * s, 18 * s, 10 * s, {ca: K.C.b, cb: K.C.b, cc: K.C.b});
     X.w1 = K.water(g1, 20 * s, 15 * s, 30 * s); X.w2 = K.water(g2, 45 * s, 10 * s, 18 * s);
-    X.l1 = K.label('a', K.V3(-6.6, 30 * s + 1.4, 0), '15 · 20 · 30', '1');
-    X.l2 = K.label('b', K.V3(3.6, 18 * s + 1.4, 0), '45 · 10 · 18', '2');
+    X.l1 = K.label('a', K.V3(-6.6, 30 * s + 1.4, 0), '15, 20, 30 см', '1');
+    X.l2 = K.label('b', K.V3(3.6, 18 * s + 1.4, 0), '45, 10, 18 см', '2');
     return X;
   },
   state(K, X, i) {
     X.w1.setNow(0); X.w2.setNow(0);
-    X.l1.set(i >= 3 ? 'V = 9000 см³' : '15 · 20 · 30'); X.l2.set(i >= 4 ? 'V = 8100 см³' : '45 · 10 · 18');
+    X.l1.set(i >= 3 ? 'V = 9000 см³' : '15, 20, 30 см'); X.l2.set(i >= 4 ? 'V = 8100 см³' : '45, 10, 18 см');
     K.formula(F('Місткість = об\'єм', i >= 3 && '<span class="ka">V₁ = 9000 см³</span>', i >= 4 && '<span class="kb">V₂ = 8100 см³</span>'));
     if (i >= 5) { X.w1.setNow(30 * .26); X.w2.setNow(18 * .26); }
   },
@@ -306,7 +306,7 @@ T[667] = {
       {t: 'У нього більше граней.', h: 'В обох ящиків по 6 граней. Порівнюємо об\'єми.'}]},
     {step: 2, kind: 'choice', say: 'Об\'єм ящика - добуток трьох вимірів. Як рахувати об\'єм першого ящика?',
       opts: [{t: 'V₁ = 15 · 20 · 30', ok: true}, {t: 'V₁ = 15 + 20 + 30', h: 'Сума вимірів - це не об\'єм. Об\'єм - добуток трьох вимірів.'}, {t: 'V₁ = 15 · 20', h: 'Це лише площа дна. Потрібна ще висота: помнож на 30.'}]},
-    {step: 2, kind: 'input', big: true, say: 'Обчисли об\'єм першого ящика. Підказка: спершу 15 · 20.',
+    {step: 2, kind: 'input', big: true, say: 'Обчисли об\'єм першого ящика.',
       fields: [{pre: 'V₁ = 15 {·} 20 {·} 30 =', post: 'см³', want: 9000, hints: {65: 'Ти додав виміри. Об\'єм - це добуток.', 300: '300 - це лише 15 · 20. Помнож ще на 30.'}, hint: '15 · 20 = 300, а 300 · 30 = ?'}],
       ok(K, X) { X.l1.set('V = 9000 см³'); K.formula(F('Місткість = об\'єм', '<span class="ka">V₁ = 9000 см³</span>')); }},
     {step: 3, kind: 'input', big: true, say: 'Тепер другий ящик. Рахуй по черзі: спершу перші два числа.',
@@ -774,10 +774,10 @@ T[635] = {
     {step: 2, kind: 'input', big: true, say: 'Знайди задню грань NFSK - вона блимає рожевим. Це 9 см × 6 см. Яка її площа?', enter(K, X) { X.face('NFSK'); },
       fields: [{pre: 'S = 9 {·} 6 =', post: 'см²', want: 54, hints: {15: 'Ти додав. Площа - добуток сторін.', 30: '30 см - це периметр. А площа - 9 · 6.'}, hint: 'Помнож 9 на 6.'}],
       ok(K, X) { T[635].state(K, X, 2); }},
-    {step: 3, kind: 'input', big: true, say: 'Знайди праву грань PTSK - вона блимає рожевим. Це 5 см × 6 см. Яка її площа?', enter(K, X) { X.face('PTSK'); },
+    {step: 3, kind: 'input', big: true, say: 'Знайди праву грань PTSK - вона блимає рожевим. Це 5 см × 6 см. Яка її площа?', enter(K, X) { X.face('PTSK'); K.goAngle(1.05, 1.12); },
       fields: [{pre: 'S = 5 {·} 6 =', post: 'см²', want: 30, hints: {11: 'Ти додав. Площа - добуток сторін.', 22: '22 см - це периметр. А площа - 5 · 6.'}, hint: 'Помнож 5 на 6.'}],
       ok(K, X) { T[635].state(K, X, 3); }},
-    {step: 3, kind: 'input', big: true, say: 'Граней 6, і кожна має рівну протилежну. Знайди площу поверхні.',
+    {step: 3, kind: 'input', big: true, say: 'Граней 6, і кожна має рівну протилежну. Знайди площу поверхні.', enter(K) { K.goView('start'); },
       fields: [{pre: 'S = 2 {·} (45 + 54 + 30) =', post: 'см²', want: 258, hints: {129: '129 - це лише три грані. У кожної є рівна пара: множимо на 2.'}, hint: '45 + 54 + 30 = 129. А тепер помнож на 2.'}]},
     {step: 4, kind: 'input', big: true, say: 'Ребер 12: по 4 довжиною 9 см, 5 см і 6 см. Знайди суму довжин усіх ребер.',
       enter(K, X) { X.clear(); for (const k in X.aL) X.aL[k].show(false); ['MP', 'NK', 'ET', 'FS'].forEach(e => X.edge(e, K.C.a)); ['PK', 'MN', 'TS', 'EF'].forEach(e => X.edge(e, K.C.b)); ['ME', 'PT', 'KS', 'NF'].forEach(e => X.edge(e, K.C.c)); },
@@ -994,11 +994,11 @@ T[678] = {
   cond: 'Знайдіть об\'єм фігури, зображеної на рисунку (розміри дано в сантиметрах): брусок <b class="ka">30</b> × <b class="kb">20</b> × <b class="kc">25</b> з вирізом зверху завширшки <b style="color:#ff8a2b">15</b> і завглибшки <b style="color:#ff8a2b">5</b>.',
   steps: ['Розбираємось', 'Цілий брусок', 'Виріз', 'Відповідь'],
   build(K) {
-    const k = .4, X = {}, col = 0xc9d6e8;
+    const k = .4, X = {}, col = 0x7f97bd; // mid blue-grey: a light block turns white under the lamp and the cut-out disappears
     const box = (w, h, d, x, y, cc) => K.solidBox(K.root, w * k, h * k, d * k, cc || col, {x: x * k, y: y * k, r: .12});
     box(30, 20, 20, 0, 0); box(7.5, 5, 20, -11.25, 20); box(7.5, 5, 20, 11.25, 20);
     X.slot = box(15, 5, 20, 0, 20); X.slotMat = X.slot.material;
-    X.setSlot = mode => { X.slot.visible = mode !== 'gone'; X.slot.material.color.set(mode === 'cut' ? 0xff9a3d : col); X.slot.position.y = 22.5 * k; X.slot.material.transparent = false; X.slot.material.opacity = 1; };
+    X.setSlot = mode => { X.slot.visible = mode !== 'gone'; X.slot.material.color.set(mode === 'cut' ? 0xff7a1a : col); X.slot.position.y = 22.5 * k; X.slot.material.transparent = false; X.slot.material.opacity = 1; };
     const a = 15 * k, c = 25 * k, b = 10 * k;
     X.dA = K.dimLine(K.root, K.C.a, [-a, .25, b + 1.4], [a, .25, b + 1.4]); K.label('a', K.V3(0, -.6, b + 2.2), '30', 'a');
     X.dB = K.dimLine(K.root, K.C.b, [a + 1.4, .25, -b], [a + 1.4, .25, b]); K.label('b', K.V3(a + 2.6, -.6, 0), '20', 'b');

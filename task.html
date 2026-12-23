@@ -486,6 +486,7 @@ function viewPos(name) {
   if ((name === 'top' || (name === 'start' && T.flat === 'top')) && topFit) ({az, d} = topView());
   return V3(0, 0, 0).setFromSphericalCoords(d, pol, az).add(TGT);
 }
+function goAngle(az, pol, dur = 900) { VIEWS._ = [az, pol]; goView('_', dur); } // any angle, e.g. to turn a face toward the child
 function goView(name, dur = 800) { camTween = {p0: camera.position.clone(), t0: controls.target.clone(), p1: viewPos(name), t1: TGT.clone(), s: performance.now(), d: RM ? 1 : dur, keep: true}; }
 $('views').innerHTML = [['front', 'Спереду'], ['side', 'Збоку'], ['top', 'Зверху'], ['start', 'Як було']].map(([k, t]) => `<button class="btn sm" data-v="${k}">${t}</button>`).join('');
 $('views').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.v) goView(b.dataset.v); };
@@ -513,7 +514,7 @@ function frame(now) {
 
 // ---------- the kit a task uses ----------
 const setTopFit = v => { topFit = v; };
-const K = {stage, setTopFit, THREE, C, V3, root, scene, camera, toon, glowM, mesh, RB, canvasTex, glassBox, solidBox, dimLine, cubeSet, water, label, formula, goView, anim, later, ease, bump, RM, tickers,
+const K = {stage, setTopFit, goAngle, THREE, C, V3, root, scene, camera, toon, glowM, mesh, RB, canvasTex, glassBox, solidBox, dimLine, cubeSet, water, label, formula, goView, anim, later, ease, bump, RM, tickers,
   setWorld(r) { worldR = r; resize(); }};
 let X = null; // the task's own scene objects
 
