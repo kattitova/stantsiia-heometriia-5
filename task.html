@@ -231,7 +231,7 @@ setTimeout(() => { const l = document.getElementById('ld'); if (l && !l.hidden &
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/geometries/RoundedBoxGeometry.js"></script>
-<script src="tasks.js?v=1798043371"></script>
+<script src="tasks.js?v=1798049170"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -602,7 +602,7 @@ function preHTML(f) {
   });
 }
 function signValue(f, i, g) { // what the expression gives with sign g in box i (the others right): finds the hint for that mistake
-  let k = 0; const e = String(val(f.pre)).replace(/\s*=\s*$/, '').replace(/\{([+−·:])\}/g, (m, r) => (k++ === i ? g : r));
+  let k = 0; const e = String(val(f.pre)).replace(/\s*=\s*$/, '').replace(/\)[a-z]$/i, ')').replace(/\{([+−·:])\}/g, (m, r) => (k++ === i ? g : r));
   const m = e.match(/[\d(][\d\s()+−·:.]*$/); if (!m) return null;
   try { const v = Function('return ' + m[0].replace(/(\d) (?=\d{3}\b)/g, '$1').replace(/·/g, '*').replace(/:/g, '/').replace(/−/g, '-'))(); return Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null; } catch (e) { return null; }
 }
