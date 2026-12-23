@@ -73,7 +73,7 @@ html{scrollbar-width:thin;scrollbar-color:#33508a transparent}
 .opt.pc.on .l{border:none;background:var(--gold);color:#2a1d00}
 .opt.pc.bad{opacity:1;border-color:var(--red)}
 /* with a plan the bar shows the plan: step 1 shrinks to its tick, the planned steps show their names */
-@media (max-width:1500px){.steps.planned{grid-template-columns:64px repeat(3,minmax(0,1fr))}.steps.planned button:not(.cur):not(.view) .t,.steps.planned button .t{display:inline;font-size:13px}.steps.planned button[data-s="1"] .t{display:none}}
+@media (max-width:1500px){.steps.planned button:not(.cur):not(.view) .t,.steps.planned button .t{display:inline;font-size:13px}.steps.planned button[data-s="1"] .t{display:none}}
 .opt.good{border-color:var(--grn);background:#143423}
 .opt.ro{cursor:default}
 .fields{display:grid;gap:8px;width:100%}
@@ -228,7 +228,7 @@ setTimeout(() => { const l = document.getElementById('ld'); if (l && !l.hidden &
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/geometries/RoundedBoxGeometry.js"></script>
-<script src="tasks.js?v=1798032499"></script>
+<script src="tasks.js?v=1798032578"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -549,10 +549,13 @@ function loseStar() { S.stars = Math.max(1, S.stars - 1); S.miss = (S.miss || 0)
 function drawStars() { $('stars').innerHTML = [0, 1, 2].map(i => ICON.star(i < S.stars)).join(''); $('stars').setAttribute('aria-label', 'Зірки: ' + S.stars + ' з 3'); }
 function drawSteps() {
   const st = S.solved ? 5 : stepOf(S.stage);
-  $('steps').classList.toggle('planned', !!(PLAN && S.planDone));
+  const pl = !!(PLAN && S.planDone);
+  $('steps').classList.toggle('planned', pl);
+  // with a plan the bar shows the plan: step 1 shrinks to its tick, the planned steps get the room for their names
+  $('steps').style.gridTemplateColumns = pl ? `64px repeat(${STEPS.length - 1},minmax(0,1fr))` : '';
   $('steps').innerHTML = STEPS.map((t, i) => {
     const n = i + 1, done = n < st || (S.solved && n === STEPS.length), on = n === st && !S.solved;
-    return `<button class="${done ? 'done' : on ? 'cur' : ''}${view === n ? ' view' : ''}" data-s="${n}" ${done ? '' : 'disabled'} aria-label="Крок ${n}: ${t}${done ? ', пройдено' : ''}"><span class="n">${done ? '✓' : n}</span><span class="t">${t}</span></button>`;
+    return `<button class="${done ? 'done' : on ? 'cur' : ''}${view === n ? ' view' : ''}" data-s="${n}" ${done ? '' : 'disabled'} aria-label="Крок ${n}: ${t}${done ? ', пройдено' : ''}"><span class="n">${done ? '✓' : n}</span>${pl && n === 1 ? '' : `<span class="t">${t}</span>`}</button>`;
   }).join('');
 }
 $('steps').onclick = e => { if (exMode) return; const b = e.target.closest('button[data-s]'); if (!b || b.disabled) return; const n = +b.dataset.s; view = n === stepOf(S.stage) && !S.solved ? null : n; hint = null; render(); };
