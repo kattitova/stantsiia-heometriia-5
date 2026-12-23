@@ -1416,7 +1416,7 @@ T[522] = {
       {a: ['52 + ', {lid: '72 : x'}, ' = 56'], q: '4', b: '72 : x = 4', x: '18'},
       {a: ['56 : ', {lid: '(x − 6)'}, ' = 8'], q: '7', b: 'x − 6 = 7', x: '13'},
       {a: [{lid: '56 : x'}, ' − 6 = 8'], q: '14', b: '56 : x = 14', x: '4'}];
-    const open = e => e.a.map(p => p.lid ? {lid: p.lid, open: true} : p);
+    X.E = E; const open = e => e.a.map(p => p.lid ? {lid: p.lid, open: true} : p);
     // phase: 'see' - the part is framed; 'q' - under the lid; 'q2' - the lid's value found; 'x' - the lid comes off; 'x2' - x found
     X.show = (k, ph) => { const e = E[k], lid = [{lid: ''}, ' = ' + e.q];
       X.rows(ph === 'see' ? [open(e)] : ph === 'q' ? [e.a] : ph === 'q2' ? [e.a, lid] : ph === 'x' ? [e.a, lid, [e.b]] : [e.a, lid, [e.b], ['x = ' + e.x]]); };
@@ -1426,7 +1426,8 @@ T[522] = {
   },
   state(K, X, i) {
     const [k, ph] = X.ST[Math.min(i, X.ST.length - 1)]; X.show(k, i >= X.ST.length ? 'x2' : ph);
-    K.formula(F('Закрий кришкою частину з x'));
+    // the equation as it was given stays in sight in the plate above, so the child can always look back at its signs
+    K.formula(F(X.E[k].a.map(p => p.lid || p).join(''), 'Частину з x закриваємо кришкою «?»'));
   },
   flow: [
     {step: 1, kind: 'choice', say: 'Привіт! У (x + 14) : 9 = 13 x захований у дужці. Як до нього дістатися?', opts: [
@@ -1439,7 +1440,7 @@ T[522] = {
     {step: 2, kind: 'input', big: true, say: 'Під кришкою було x + 14, і це 117. Знайди x.', enter(K, X) { T[522].state(K, X, 2); }, okDelay: 800,
       fields: [{pre: 'x = 117 {−} 14 =', want: 103, hints: {131: 'Ти додав. x - невідомий доданок: від суми віднімаємо відомий доданок.'}, hint: '117 − 14 = ?'}],
       ok(K, X) { X.show(0, 'x2'); }},
-    {step: 2, kind: 'input', big: true, say: 'Перевір: підстав x = 103 у рівняння.', enter(K, X) { T[522].state(K, X, 3); }, okHint: 'Так! x = 103.',
+    {step: 2, kind: 'input', big: true, say: 'Перевір: підстав x = 103 у рівняння (x + 14) : 9 = 13.', enter(K, X) { T[522].state(K, X, 3); }, okHint: 'Так! x = 103.',
       fields: [{pre: '(103 {+} 14) {:} 9 =', want: 13, hint: '103 + 14 = 117, а 117 : 9 = ?'}]},
     {step: 2, kind: 'input', big: true, say: 'Друге: закрий дужку - 966 : ? = 23. На яке число поділили 966?', enter(K, X) { T[522].state(K, X, 4); }, okDelay: 800,
       fields: [{pre: '? = 966 {:} 23 =', want: 42, hints: {989: 'Ти додав. ? - дільник: ділене ділимо на частку.', 943: 'Ти відняв. ? - дільник: ділене ділимо на частку.', 22218: 'Ти помножив. ? - дільник: ділене ділимо на частку.'}, hint: '23 · 40 = 920, залишається 46. А 46 : 23 = ?'}],
@@ -1483,7 +1484,7 @@ T[522] = {
     {step: 4, kind: 'input', big: true, say: 'Під кришкою 56 : x = 14. Знайди x.', enter(K, X) { T[522].state(K, X, 16); }, okDelay: 800,
       fields: [{pre: 'x = 56 {:} 14 =', want: 4, hints: {70: 'Ти додав. x - дільник: ділене ділимо на частку.', 42: 'Ти відняв. x - дільник: ділене ділимо на частку.', 784: 'Ти помножив. x - дільник: ділене ділимо на частку.'}, hint: '14 · 4 = 56.'}],
       ok(K, X) { X.show(5, 'x2'); }},
-    {step: 4, kind: 'input', big: true, say: 'Перевір шосте: підстав x = 4.', enter(K, X) { T[522].state(K, X, 17); }, okHint: 'Так! x = 4. Дужки змінюють порядок дій - і відповідь.',
+    {step: 4, kind: 'input', big: true, say: 'Перевір: підстав x = 4 у рівняння 56 : x − 6 = 8.', enter(K, X) { T[522].state(K, X, 17); }, okHint: 'Так! x = 4. Дужки змінюють порядок дій - і відповідь.',
       fields: [{pre: '56 {:} 4 {−} 6 =', want: 8, hint: '56 : 4 = 14, а 14 − 6 = ?'}]}
   ],
   done: 'Усі шість рівнянь розв\'язано! Реактор працює.',
