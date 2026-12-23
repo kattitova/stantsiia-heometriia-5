@@ -761,7 +761,7 @@ T[633] = {
 
 // ---------------- 635: face areas, surface, edges of the same box ----------------
 T[635] = {
-  mod: 5, modName: 'Обшивка станції', startAz: .42, startPolar: 1.15,
+  mod: 5, modName: 'Обшивка станції', startAz: .42, startPolar: 1.15, worldR: 11,
   cond: 'Виміри прямокутного паралелепіпеда MNKPEFST дорівнюють <b class="ka">9 см</b>, <b class="kb">5 см</b> і <b class="kc">6 см</b>. Обчисліть: 1) площу грані MNKP; 2) площу грані NFSK; 3) площу поверхні паралелепіпеда; 4) суму довжин усіх його ребер.',
   steps: ['Грань MNKP', 'Грань NFSK', 'Поверхня', 'Ребра'],
   build(K) {
