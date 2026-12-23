@@ -355,7 +355,7 @@ T[685] = {
     // the parallelepiped is a glass box from the start: its bottom is the known part, its height is the question,
     // and once the height is found it fills with orange from the bottom up (no flat plate lying on the floor)
     K.glassBox(g2, 25 * s, 5 * s, 8 * s, {three: true, opacity: .1, edge: .26});
-    X.box = K.solidBox(g2, 25 * s - .3, 5 * s - .3, 8 * s - .3, 0xff9a3d, {y: .15}); X.box.scale.y = .06;
+    X.box = K.solidBox(g2, 25 * s - .3, 5 * s - .3, 8 * s - .3, 0xff9a3d, {y: .15, edges: false}); X.box.scale.y = .06;
     X.setH = k => { const h = Math.max(.06, k); X.box.scale.y = h; X.box.position.y = .15 + (5 * s - .3) / 2 * h; };
     // measured edges get dimension lines outside the box, as in the other box tasks, so no label sits on an edge
     const A = 25 * s, B = 8 * s, C = 5 * s, at = d => d.mid.clone().add(K.V3(gx, 0, 0));
@@ -841,7 +841,7 @@ T[634] = {
   build(K) {
     const e = 8, X = {};
     // the faces take no shadows, or the edge bars would throw dark stripes across them
-    K.solidBox(K.root, e - .3, e - .3, e - .3, 0x5a82bf, {r: .05, y: .15, line: 0}).receiveShadow = false;
+    K.solidBox(K.root, e - .3, e - .3, e - .3, 0x5a82bf, {r: .05, y: .15, line: 0, edges: false}).receiveShadow = false;
     K.glassBox(K.root, e, e, e, {ca: 0x41526e, cb: 0x41526e, cc: 0x41526e, edge: .4, opacity: 0});
     X.P = corners(K, e, e, e, ['A', 'D', 'P', 'M', 'B', 'C', 'K', 'N']);
     X.V = vLabels(K, X.P, e / 2);

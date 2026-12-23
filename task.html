@@ -231,7 +231,7 @@ setTimeout(() => { const l = document.getElementById('ld'); if (l && !l.hidden &
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/geometries/RoundedBoxGeometry.js"></script>
-<script src="tasks.js?v=1798033599"></script>
+<script src="tasks.js?v=1798033963"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -362,7 +362,18 @@ function glassBox(parent, a, c, b, o = {}) {
   return g;
 }
 // solid toy box (crate / cube)
-function solidBox(parent, a, c, b, color, o = {}) { const m = mesh(RB(a, c, b, o.r ?? .25), toon(color, o.mat || {}), parent, o.x || 0, (o.y || 0) + c / 2, o.z || 0, o.line ?? .07); return m; }
+function solidBox(parent, a, c, b, color, o = {}) {
+  const r = o.r ?? .25, m = mesh(RB(a, c, b, r), toon(color, o.mat || {}), parent, o.x || 0, (o.y || 0) + c / 2, o.z || 0, o.line ?? .07);
+  // the 12 edges are drawn as dark rods: under the lamp the faces of a solid box come out almost the same colour, and without them it reads as a blob
+  if (o.edges !== false) {
+    const er = o.er ?? .07, ins = r * .3, em = new THREE.MeshBasicMaterial({color: new THREE.Color(color).lerp(new THREE.Color(0x0a1020), .6)});
+    const X = a / 2 - ins, Y = c / 2 - ins, Z = b / 2 - ins, rod = (len, x, y, z, rx, rz) => { const e = new THREE.Mesh(new THREE.CylinderGeometry(er, er, len, 8), em); e.position.set(x, y, z); e.rotation.set(rx, 0, rz); m.add(e); };
+    for (const y of [-Y, Y]) for (const z of [-Z, Z]) rod(2 * X, 0, y, z, 0, Math.PI / 2);
+    for (const y of [-Y, Y]) for (const x of [-X, X]) rod(2 * Z, x, y, 0, Math.PI / 2, 0);
+    for (const x of [-X, X]) for (const z of [-Z, Z]) rod(2 * Y, x, 0, z, 0, 0);
+  }
+  return m;
+}
 // dimension line with ticks; returns {g, marks, mid}
 const dimBack = new THREE.MeshBasicMaterial({color: 0x0a1020});
 function dimLine(parent, color, from, to, tickDir = [0, 1, 0], n = 0) {
