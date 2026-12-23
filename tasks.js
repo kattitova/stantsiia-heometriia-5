@@ -1723,7 +1723,7 @@ T[459] = Object.assign({}, M10, {
 
 // ---------------- 471: named quantities times a number: each part separately, then the extra small units go up into big ones ----------------
 function units(K) {
-  const P = plan(K, 680, 470), X = {P}, cx = 340, L = 225, R = 455;
+  const P = plan(K, 680, 490), X = {P}, cx = 340, L = 170, R = 510;
   X.title = P.pill(cx, 28, '', '#e0a46a', null, 32);
   const g = P.g(); X.g = g;
   const cell = (x, y, t, col, fs = 30) => P.pill(x, y, t, col, g, fs);
@@ -1731,7 +1731,7 @@ function units(K) {
   X.draw = (d, ph) => {
     while (g.firstChild) g.removeChild(g.firstChild);
     X.title.set(`${d.a} ${d.bigT || d.big} ${d.b} ${d.small} · ${d.n}`);
-    P.el('line', {x1: cx, y1: 75, x2: cx, y2: 390, stroke: 'rgba(201,211,223,.5)', 'stroke-width': 3, 'stroke-dasharray': '6 6'}, g);
+    P.el('line', {x1: cx, y1: 75, x2: cx, y2: 285, stroke: 'rgba(201,211,223,.5)', 'stroke-width': 3, 'stroke-dasharray': '6 6'}, g);
     P.text(L, 92, d.big, {'font-size': 28, style: 'fill:#ffc531'}, g); P.text(R, 92, d.small, {'font-size': 28, style: 'fill:#38d6ff'}, g);
     cell(L, 145, String(d.a), '#ffc531'); cell(R, 145, String(d.b), '#38d6ff');
     P.text(cx, 200, '· ' + d.n, {'font-size': 30, style: 'fill:#d77bff'}, g);
@@ -1741,9 +1741,9 @@ function units(K) {
     // the carry: the small units that make whole big units move left
     P.el('path', {d: `M${R - 60} 300 C ${R - 120} 330, ${L + 120} 330, ${L + 60} 304`, stroke: '#5be37f', 'stroke-width': 4, fill: 'none'}, g);
     P.el('path', {d: `M${L + 60} 304 l 18 -2 M${L + 60} 304 l 8 14`, stroke: '#5be37f', 'stroke-width': 4, fill: 'none'}, g);
-    P.text(cx, 335, `${d.B} ${d.small} = ${d.c} ${d.big} ${d.r} ${d.small}`, {'font-size': 22, style: 'fill:#5be37f'}, g);
-    cell(L, 385, `${d.A} + ${d.c} = ${d.A + d.c}`, '#5be37f', 26); cell(R, 385, String(d.r), '#5be37f', 26);
-    if (ph === 'carry2') P.pill(cx, 445, d.c2, '#5be37f', g, 26);
+    P.text(cx, 352, `${d.B} ${d.small} = ${d.c} ${d.big} ${d.r} ${d.small}`, {'font-size': 22, style: 'fill:#5be37f'}, g);
+    cell(L, 410, `${d.A} + ${d.c} = ${d.A + d.c}`, '#5be37f', 26); cell(R, 410, String(d.r), '#5be37f', 26);
+    if (ph === 'carry2') P.pill(cx, 468, d.c2, '#5be37f', g, 26);
   };
   return X;
 }
