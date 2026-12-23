@@ -2417,8 +2417,8 @@ rectTask(616, {
 
 // ---------------- figures on squared paper: 1 cell = 1 cm² ----------------
 function gridBoard(K, C, R, sz) {
-  const W = C * sz, H = R * sz, ox = 10, oy = 70, P = plan(K, W + 20, H + 80), X = {P, sz, ox, oy};
-  P.el('rect', {x: 0, y: 0, width: W + 20, height: H + 80, fill: 'none'});
+  const W = C * sz, H = R * sz, ox = 10, oy = 86, P = plan(K, W + 20, H + 110), X = {P, sz, ox, oy};
+  P.el('rect', {x: 0, y: 0, width: W + 20, height: H + 110, fill: 'none'});
   X.title = P.pill((W + 20) / 2, 32, '', '#d77bff', null, 28);
   for (let c = 0; c <= C; c++) P.el('line', {x1: ox + c * sz, y1: oy, x2: ox + c * sz, y2: oy + H, stroke: 'rgba(143,211,255,.32)', 'stroke-width': 1.5});
   for (let r = 0; r <= R; r++) P.el('line', {x1: ox, y1: oy + r * sz, x2: ox + W, y2: oy + r * sz, stroke: 'rgba(143,211,255,.32)', 'stroke-width': 1.5});
@@ -2449,8 +2449,8 @@ T[598] = Object.assign({}, M5, {
       F157.forEach((f, k) => {
         const hot = i >= 2 && (k === 1 || k === 2);
         f.c.forEach(([c, r], j) => X.cell(f.dx + c, f.dy + r, i >= 2 ? (hot ? CUR : NEU) : i === 1 ? '#8fd3ff' : NEU, i >= 2 ? j + 1 : 0));
-        X.tag(f.dx + f.w / 2, f.dy - .5, 'фігура ' + (k + 1), '#c9d3df', 17);
-        if (i >= 2) X.tag(f.dx + f.w / 2, f.dy + f.h + .5, f.c.length + ' клітинок', hot ? CUR : '#c9d3df', 17);
+        X.tag(f.dx + f.w / 2, f.dy - .9, 'фігура ' + (k + 1), '#c9d3df', 17);
+        if (i >= 2) X.tag(f.dx + f.w / 2, f.dy + f.h + .85, f.c.length + ' клітинок', hot ? CUR : '#c9d3df', 17);
       });
       if (i >= 4) X.poly([[1, 7], [5, 7], [5, 9], [4, 9], [4, 8], [2, 8], [2, 9], [1, 9]], {fill: 'none', stroke: '#ff6b6b', 'stroke-width': 5, 'stroke-dasharray': '10 7'});
     };
@@ -2502,8 +2502,8 @@ T[599] = Object.assign({}, M5, {
       F158.forEach((f, k) => {
         const done = i > k + 1, cur = i === k + 1;
         f.c.forEach(([c, r], j) => X.cell(f.dx + c, f.dy + r, done ? DONE : cur ? CUR : NEU, done ? j + 1 : 0));
-        X.tag(f.dx + f.w / 2, f.dy - .5, f.n, '#c9d3df', 18);
-        if (done) X.tag(f.dx + f.w / 2, f.dy + f.h + .5, f.c.length + ' см²', DONE, 18);
+        X.tag(f.dx + f.w / 2, f.dy - .9, f.n, '#c9d3df', 18);
+        if (done) X.tag(f.dx + f.w / 2, f.dy + f.h + .85, f.c.length + ' см²', DONE, 18);
       });
     };
     return X;
@@ -2565,8 +2565,8 @@ T[622] = Object.assign({}, M5, {
           X.poly(sh(f, [[0, 3], [3, 2], [6, 3]]), {fill: 'rgba(255,107,107,.55)', stroke: '#ff6b6b', 'stroke-width': 2});
         }
         X.poly(sh(f, f.p), {fill: 'none', stroke: k === cur ? CUR : '#c9d3df', 'stroke-width': 4});
-        X.tag(f.dx + f.w / 2, f.dy - .5, f.n, '#c9d3df', 18);
-        if (found && found[k]) X.tag(f.dx + f.w / 2, f.dy + 3.5, found[k], DONE, 17);
+        X.tag(f.dx + f.w / 2, f.dy - .9, f.n, '#c9d3df', 18);
+        if (found && found[k]) X.tag(f.dx + f.w / 2, f.dy + 3.85, found[k], DONE, 17);
       });
     };
     return X;
