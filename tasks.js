@@ -541,11 +541,14 @@ function plan(K, w, h) {
   svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
   box.appendChild(svg); K.stage.appendChild(box);
   // the board is exactly as big as its drawing: under the formula plate, left of Bit, as large as that space allows
+  // the formula plate stays top left while it is short; once it grows tall it moves to the top right, above Bit, so the board keeps its size
   const lay = () => {
-    const st = K.stage, sw = st.clientWidth, sh = st.clientHeight, fp = st.querySelector('.formula');
-    const top = (fp && fp.innerHTML ? fp.offsetTop + fp.offsetHeight : 0) + 10, aw = sw * .64 - 12, ah = sh - top - 12;
-    const sc = Math.max(.1, Math.min(aw / w, ah / h));
-    box.style.top = top + 'px'; box.style.width = w * sc + 'px'; box.style.height = h * sc + 'px';
+    const st = K.stage, sw = st.clientWidth, sh = st.clientHeight, fp = st.querySelector('.formula'), has = fp && fp.innerHTML;
+    const fh = has ? fp.offsetHeight : 0, fw = has ? fp.offsetWidth : 0, aw = sw * .64 - 12;
+    const scA = Math.min(aw / w, (sh - (has ? 12 + fh + 10 : 12) - 12) / h), scB = Math.min(Math.min(aw, sw - fw - 36) / w, (sh - 24) / h);
+    const right = has && scB > scA * 1.15, sc = Math.max(.1, right ? scB : scA);
+    if (fp) { fp.style.left = right ? 'auto' : ''; fp.style.right = right ? '12px' : ''; }
+    box.style.top = (right || !has ? 12 : 12 + fh + 10) + 'px'; box.style.width = w * sc + 'px'; box.style.height = h * sc + 'px';
   };
   K.stage.planLay = lay; addEventListener('resize', lay); if (window.ResizeObserver) new ResizeObserver(lay).observe(K.stage); lay();
   const P = {svg,
