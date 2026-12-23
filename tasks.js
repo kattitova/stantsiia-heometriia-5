@@ -1044,10 +1044,21 @@ T[678] = {
   planExtra: {t: 'Додати об\'єм вирізу до об\'єму бруска', h: 'Виріз забрали з бруска, тож його об\'єм не додаємо, а віднімаємо. Ця дія тут зайва.'},
   build(K) {
     const k = .4, X = {}, col = 0x35548a; // deep blue-grey: a light block turns white under the lamp and the cut-out disappears
-    const box = (w, h, d, x, y, cc) => K.solidBox(K.root, w * k, h * k, d * k, cc || col, {x: x * k, y: y * k, r: .12});
-    box(30, 20, 20, 0, 0); box(7.5, 5, 20, -11.25, 20); box(7.5, 5, 20, 11.25, 20);
-    X.slot = box(15, 5, 20, 0, 20); X.slotMat = X.slot.material;
-    X.setSlot = mode => { X.slot.visible = mode !== 'gone'; X.slot.material.color.set(mode === 'cut' ? 0xe0570a : col); X.slot.position.y = 22.5 * k; X.slot.material.transparent = false; X.slot.material.opacity = 1; };
+    // the figure is three blocks with no seams: their own edges are off, and the real outline of the shape is drawn once
+    const box = (w, h, d, x, y, cc, o) => K.solidBox(K.root, w * k, h * k, d * k, cc || col, Object.assign({x: x * k, y: y * k, r: .05}, o || {}));
+    box(30, 20, 20, 0, 0, 0, {edges: false, line: 0}); box(7.5, 5, 20, -11.25, 20, 0, {edges: false, line: 0}); box(7.5, 5, 20, 11.25, 20, 0, {edges: false, line: 0});
+    const em = new K.THREE.MeshBasicMaterial({color: new K.THREE.Color(col).lerp(new K.THREE.Color(0x0a1020), .6)}), zf = 10 * k;
+    const rod = (p, q) => { const a3 = K.V3(...p), b3 = K.V3(...q), m = new K.THREE.Mesh(new K.THREE.CylinderGeometry(.08, .08, a3.distanceTo(b3), 8), em);
+      m.position.copy(a3).add(b3).multiplyScalar(.5); m.quaternion.setFromUnitVectors(K.V3(0, 1, 0), b3.clone().sub(a3).normalize()); K.root.add(m); };
+    const U = [[-15, 0], [15, 0], [15, 25], [7.5, 25], [7.5, 20], [-7.5, 20], [-7.5, 25], [-15, 25]].map(([x, y]) => [x * k, y * k]);
+    U.forEach(([x, y], i) => { const [x2, y2] = U[(i + 1) % U.length]; for (const z of [-zf, zf]) rod([x, y, z], [x2, y2, z]); rod([x, y, -zf], [x, y, zf]); });
+    // the cut-out: an orange block that is not part of the figure; it is put into the gap to make the whole block and taken out again
+    X.slot = box(15 - .2, 5 - .1, 20 - .2, 0, 20, 0xe0570a, {line: 0});
+    const sm = [X.slot.material, ...new Set(X.slot.children.map(c => c.material))]; sm.forEach(m => { m.transparent = true; });
+    X.op = o => sm.forEach((m, j) => { m.opacity = j ? Math.min(1, o * 1.15) : o; }); // the piece and its edges fade together
+    const yIn = 22.5 * k;
+    X.setSlot = mode => { X.slot.visible = mode !== 'gone'; X.slot.position.y = yIn; X.op(.85); };
+    X.dropIn = () => { X.slot.visible = true; K.anim(1300, q => { X.slot.position.y = yIn + 6 * (1 - K.ease(q)); X.op(.85 * q); }); };
     const a = 15 * k, c = 25 * k, b = 10 * k;
     X.dA = K.dimLine(K.root, K.C.a, [-a, .25, b + 1.4], [a, .25, b + 1.4]); K.label('a', K.V3(0, -.6, b + 2.2), '30', 'a');
     X.dB = K.dimLine(K.root, K.C.b, [a + 1.4, .25, -b], [a + 1.4, .25, b]); K.label('b', K.V3(a + 2.6, -.6, 0), '20', 'b');
@@ -1056,7 +1067,7 @@ T[678] = {
     return X;
   },
   state(K, X, i) {
-    X.setSlot(i >= 5 ? 'gone' : i >= 2 ? 'cut' : 'whole');
+    X.setSlot(i >= 1 && i <= 3 ? 'cut' : 'gone'); // as in the textbook the figure starts with the gap empty
     K.formula(F('V = V бруска − V вирізу', i >= 2 && '=V бруска = 15 000 см³', i >= 3 && '=V вирізу = 1500 см³', i >= 5 && '=V = 13 500 см³'));
   },
   flow: [
@@ -1064,14 +1075,14 @@ T[678] = {
       {t: 'Знайти об\'єм цілого бруска і відняти об\'єм вирізу.', ok: true},
       {t: 'Перемножити всі числа з рисунка.', h: 'Так вийде дуже велике число, яке нічого не означає. Виріз - це частина, яку забрали.'},
       {t: 'Додати всі числа з рисунка.', h: 'Сума довжин - не об\'єм. Об\'єм рахують множенням вимірів.'}]},
-    {step: 2, kind: 'input', big: true, say: 'Уяви брусок без вирізу: 30 × 20 × 25 см. Знайди його об\'єм.', enter(K, X) { X.setSlot('whole'); },
+    {step: 2, kind: 'input', big: true, say: 'Заповнимо виріз оранжевим бруском - вийде цілий брусок 30 × 20 × 25 см. Знайди його об\'єм.', enter(K, X) { X.dropIn(); },
       fields: [{pre: 'V = 30 {·} 20 {·} 25 =', post: 'см³', want: 15000, hints: {75: 'Ти додав. Об\'єм - добуток трьох вимірів.', 600: '600 - це лише дно: 30 · 20. Помнож ще на 25.'}, hint: '30 · 20 = 600, а 600 · 25 = ?'}],
       ok(K, X) { K.formula(F('V = V бруска − V вирізу', '=V бруска = 15 000 см³')); }},
-    {step: 3, kind: 'input', big: true, say: 'Виріз - оранжевий брусок 15 × 5 см, і він іде на всю глибину 20 см. Знайди його об\'єм.', enter(K, X) { X.setSlot('cut'); },
+    {step: 3, kind: 'input', big: true, say: 'Оранжевий брусок - це виріз: 15 × 5 см, і він іде на всю глибину 20 см. Знайди його об\'єм.', enter(K, X) { X.setSlot('cut'); },
       fields: [{pre: 'V = 15 {·} 20 {·} 5 =', post: 'см³', want: 1500, hints: {40: 'Ти додав. Об\'єм - добуток.', 75: '15 · 5 - лише передня стінка вирізу. Він іде на всю глибину 20 см.', 300: '300 - це лише дно вирізу: 15 · 20. Помнож ще на 5.'}, hint: '15 · 20 = 300, а 300 · 5 = ?'}],
       ok(K) { K.formula(F('V = V бруска − V вирізу', '=V бруска = 15 000 см³', '=V вирізу = 1500 см³')); }},
     {step: 4, kind: 'action', say: 'Виймемо виріз із бруска.', btn: 'Вийняти виріз', n: 1, nextDelay: 1800,
-      run(K, X) { const y0 = X.slot.position.y; X.slot.material.transparent = true; K.anim(1500, k => { X.slot.position.y = y0 + 6 * K.ease(k); X.slot.material.opacity = 1 - k; }, () => X.setSlot('gone')); }},
+      run(K, X) { const y0 = X.slot.position.y; K.anim(1500, k => { X.slot.position.y = y0 + 6 * K.ease(k); X.op(.85 * (1 - k)); }, () => X.setSlot('gone')); }},
     {step: 4, kind: 'input', big: true, say: 'Що залишилось? Знайди об\'єм фігури.',
       fields: [{pre: 'V = 15 000 {−} 1500 =', post: 'см³', want: 13500, hints: {16500: 'Ти додав. Виріз забрали, тож віднімаємо.', 14500: 'Перевір віднімання: 15 000 − 1000 = 14 000, і ще − 500.'}, hint: '15 000 − 1000 = 14 000. А тепер ще − 500.'}]}
   ],
@@ -1079,8 +1090,8 @@ T[678] = {
   solution: '1) 30 · 20 · 25 = 15 000 (см³) - цілий брусок.<br>2) 15 · 20 · 5 = 1500 (см³) - виріз.<br>3) 15 000 − 1500 = 13 500 (см³).<br><b>Відповідь: 13 500 см³.</b>',
   recap: {1: 'V = V бруска − V вирізу', 2: 'V бруска = <b>15 000</b> см³', 3: 'V вирізу = <b>1500</b> см³', 4: 'V = <b>13 500</b> см³'},
   ex: [
-    {t: 'Уявімо фігуру цілим бруском 30 × 20 × 25 см.', show(K, X) { T[678].state(K, X, 0); }},
-    {t: 'Його об\'єм: 30 · 20 · 25 = 15 000 см³.', show(K, X) { T[678].state(K, X, 1); K.formula(F('V = V бруска − V вирізу', '=V бруска = 15 000 см³')); }},
+    {t: 'Фігура - брусок 30 × 20 × 25 см з вирізом зверху.', show(K, X) { T[678].state(K, X, 0); }},
+    {t: 'Заповнимо виріз - вийде цілий брусок: 30 · 20 · 25 = 15 000 см³.', show(K, X) { T[678].state(K, X, 0); X.dropIn(); K.formula(F('V = V бруска − V вирізу', '=V бруска = 15 000 см³')); }},
     {t: 'Виріз - брусок 15 × 20 × 5 см: 1500 см³.', show(K, X) { T[678].state(K, X, 3); }},
     {t: 'Виріз забрали з бруска.', show(K, X) { T[678].state(K, X, 3); T[678].flow[3].run(K, X); }},
     {t: 'Залишилось 15 000 − 1500 = 13 500 см³.', show(K, X) { T[678].state(K, X, 5); }}
