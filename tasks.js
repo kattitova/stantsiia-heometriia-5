@@ -349,17 +349,17 @@ T[685] = {
   build(K) {
     const s = .4, X = {};
     const g1 = new K.THREE.Group(), g2 = new K.THREE.Group(); K.root.add(g1); K.root.add(g2);
-    g1.position.set(-6.5, 0, 0); g2.position.set(3, 0, 0); X.g2 = g2;
+    const gx = 1.2; g1.position.set(-7.6, 0, 0); g2.position.set(gx, 0, 0); X.g2 = g2;
     X.cube = K.solidBox(g1, 10 * s, 10 * s, 10 * s, 0x5be37f);
-    X.lCube = K.label('c', K.V3(-6.5, 5.8, 0), 'куб: ребро 10 см');
+    X.lCube = K.label('c', K.V3(-7.6, 5.8, 0), 'куб: ребро 10 см');
     // the parallelepiped is a glass box from the start: its bottom is the known part, its height is the question,
     // and once the height is found it fills with orange from the bottom up (no flat plate lying on the floor)
     K.glassBox(g2, 25 * s, 5 * s, 8 * s, {three: true, opacity: .1, edge: .26});
     X.box = K.solidBox(g2, 25 * s - .3, 5 * s - .3, 8 * s - .3, 0xff9a3d, {y: .15}); X.box.scale.y = .06;
     X.setH = k => { const h = Math.max(.06, k); X.box.scale.y = h; X.box.position.y = .15 + (5 * s - .3) / 2 * h; };
-    X.lA = K.label('a', K.V3(3, -.4, 8 * s / 2 + 1.2), '25 см', 'a');
-    X.lB = K.label('b', K.V3(3 + 25 * s / 2 + 1.4, -.4, 0), '8 см', 'b');
-    X.lH = K.label('c', K.V3(3 + 25 * s / 2 + 1.2, 5 * s / 2, 8 * s / 2 + .8), '?', 'c');
+    X.lA = K.label('a', K.V3(gx, -.4, 8 * s / 2 + 1.2), '25 см', 'a');
+    X.lB = K.label('b', K.V3(gx + 25 * s / 2 + 1.6, -.4, -.6), '8 см', 'b');
+    X.lH = K.label('c', K.V3(gx + 25 * s / 2 + 1.3, 5 * s / 2 + .4, 8 * s / 2 + .4), '?', 'c');
     return X;
   },
   state(K, X, i) {
