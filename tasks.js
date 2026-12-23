@@ -8,7 +8,7 @@ const fmt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 // a glass box with dimension lines, labels, unit cubes and water
 function boxScene(K, o) {
   const {a, b, c} = o, X = {a, b, c}, s = o.cell || 1;
-  X.box = K.glassBox(K.root, a, c, b, o.box || {});
+  X.box = K.glassBox(K.root, a, c, b, o.box || {three: true});
   if (o.dims !== false) {
     X.dA = K.dimLine(K.root, K.C.a, [-a / 2, .25, b / 2 + 1.9], [a / 2, .25, b / 2 + 1.9], [0, 1, 0], o.ta || 0);
     X.dB = K.dimLine(K.root, K.C.b, [a / 2 + 1.9, .25, -b / 2], [a / 2 + 1.9, .25, b / 2], [0, 1, 0], o.tb || 0);
