@@ -581,7 +581,7 @@ function plan(K, w, h) {
     box.style.width = vw * sc + 'px'; box.style.height = vh * sc + 'px';
   };
   let pend = 0; const later = () => { if (!pend) pend = requestAnimationFrame(() => { pend = 0; fit(); }); };
-  if (window.MutationObserver) new MutationObserver(later).observe(svg, {subtree: true, attributes: true, attributeFilter: ['style']});
+  if (window.MutationObserver) new MutationObserver(later).observe(svg, {subtree: true, childList: true, attributes: true, attributeFilter: ['style']}); // redrawn parts refit too; a tilting beam (transform) does not
   K.stage.planLay = lay; addEventListener('resize', lay); if (window.ResizeObserver) new ResizeObserver(lay).observe(K.stage); later();
   const P = {svg,
     el(tag, a, parent) { const e = document.createElementNS(SVGNS, tag); for (const k in a) e.setAttribute(k, a[k]); (parent || svg).appendChild(e); return e; },
