@@ -553,7 +553,7 @@ function plan(K, w, h) {
     g(parent) { return P.el('g', {}, parent); },
     text(x, y, t, a, parent) { const e = P.el('text', Object.assign({x, y, 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'pt'}, a || {}), parent); e.textContent = t; return e; },
     // a label on a dark plate with a coloured frame; lines is one string or several (stacked)
-    pill(x, y, lines, col, parent, fs = 20) {
+    pill(x, y, lines, col, parent, fs = 26) {
       const L = [].concat(lines), g = P.g(parent), r = P.el('rect', {rx: fs * .6, fill: 'rgba(8,14,30,.94)', stroke: col, 'stroke-width': 3}, g), tx = [];
       const lay = () => { const wd = Math.max(...L.map(s => s.length)) * fs * .58 + 26, ht = L.length * fs * 1.25 + fs * .55;
         r.setAttribute('x', x - wd / 2); r.setAttribute('y', y - ht / 2); r.setAttribute('width', wd); r.setAttribute('height', ht);
@@ -581,8 +581,8 @@ T[629] = {
   steps: ['Розбираємось', 'Гектари', 'Горох', 'Відповідь'],
   build(K) {
     // field 500 × 400 m drawn 400 × 320: one hectare (100 m × 100 m) is an 80 px square
-    const P = plan(K, 660, 580), X = {P}, x0 = 130, y0 = 70, cell = 80, A = '#ffc531', B = '#38d6ff';
-    X.lHa = P.pill(330, 30, '1 клітинка = 1 га = 100 м × 100 м', '#c9d3df', null, 18);
+    const P = plan(K, 680, 580), X = {P}, x0 = 130, y0 = 70, cell = 80, A = '#ffc531', B = '#38d6ff';
+    X.lHa = P.pill(330, 30, '1 клітинка = 1 га = 100 м × 100 м', '#c9d3df', null, 23);
     P.el('rect', {x: x0, y: y0, width: 400, height: 320, rx: 8, fill: '#8a5a3c', stroke: '#2a1a10', 'stroke-width': 4});
     X.tiles = [];
     for (let r = 0; r < 4; r++) for (let c = 0; c < 5; c++) {
@@ -593,14 +593,14 @@ T[629] = {
       X.tiles.push(g);
     }
     X.dA = P.dim(x0, 418, x0 + 400, 418, A, cell); X.lA = P.pill(330, 448, '500 м', A);
-    X.dB = P.dim(560, y0, 560, y0 + 320, B, cell); X.lB = P.pill(612, 230, '400 м', B);
+    X.dB = P.dim(560, y0, 560, y0 + 320, B, cell); X.lB = P.pill(624, 230, '400 м', B);
     X.lS = P.pill(330, 515, 'Є 5 т гороху', '#e9c46a');
     // comparison: what is needed against what there is (5200 kg is 400 px)
     X.bars = P.g(); const k = 400 / 5200;
-    P.el('rect', {x: x0, y: 490, width: 5200 * k, height: 30, rx: 8, fill: '#ff6b6b'}, X.bars); P.text(x0 + 200, 505, 'треба 5200 кг', {'font-size': 18}, X.bars);
-    P.el('rect', {x: x0, y: 530, width: 5000 * k, height: 30, rx: 8, fill: '#e9c46a'}, X.bars); P.text(x0 + 192, 545, 'є 5 т = 5000 кг', {'font-size': 18, style: 'fill:#2a1a00'}, X.bars);
+    P.el('rect', {x: x0, y: 490, width: 5200 * k, height: 30, rx: 8, fill: '#ff6b6b'}, X.bars); P.text(x0 + 200, 505, 'треба 5200 кг', {'font-size': 21}, X.bars);
+    P.el('rect', {x: x0, y: 530, width: 5000 * k, height: 30, rx: 8, fill: '#e9c46a'}, X.bars); P.text(x0 + 192, 545, 'є 5 т = 5000 кг', {'font-size': 21, style: 'fill:#2a1a00'}, X.bars);
     X.gap = P.g(X.bars); P.el('rect', {x: x0 + 5000 * k, y: 530, width: 200 * k, height: 30, fill: 'none', stroke: '#ff6b6b', 'stroke-width': 3, 'stroke-dasharray': '5 4'}, X.gap);
-    P.pill(x0 + 400 + 62, 545, ['бракує', '200 кг'], '#ff6b6b', X.gap, 15);
+    P.pill(x0 + 400 + 66, 545, ['бракує', '200 кг'], '#ff6b6b', X.gap, 18);
     X.show = (n, kg) => X.tiles.forEach((t, i) => { P.show(t, i < n); P.show(t.num, !kg); P.show(t.kg, !!kg); });
     return X;
   },
@@ -646,20 +646,20 @@ T[630] = {
   build(K) {
     // wall 450 × 300 cm drawn at 0.8 px per cm: one tile (15 cm) is 12 px; rows are laid from the floor up
     const P = plan(K, 660, 560), X = {P}, x0 = 150, y0 = 50, s = 12, A = '#ffc531', Cc = '#5be37f';
-    X.lT = P.pill(330, 22, 'плитка - квадрат 15 см × 15 см', '#8fd3ff', null, 17);
+    X.lT = P.pill(330, 22, 'плитка - квадрат 15 см × 15 см', '#8fd3ff', null, 22);
     P.el('rect', {x: x0, y: y0, width: 360, height: 240, fill: '#cfd8e6', stroke: '#5d6b80', 'stroke-width': 4});
     X.tiles = []; const tg = P.g();
     for (let i = 0; i < 600; i++) { const c = i % 30, r = Math.floor(i / 30); X.tiles.push(P.el('rect', {x: x0 + c * s + .8, y: y0 + 240 - (r + 1) * s + .8, width: s - 1.6, height: s - 1.6, rx: 2, fill: (c + r) % 2 ? '#2f86e8' : '#8fd3ff'}, tg)); }
-    X.dA = P.dim(x0, 312, x0 + 360, 312, A); X.lA = P.pill(330, 340, '4 м 50 см = 450 см', A, null, 18);
-    X.dC = P.dim(530, y0, 530, y0 + 240, Cc); X.lC = P.pill(596, 170, ['3 м =', '300 см'], Cc, null, 18);
-    X.lRow = P.pill(330, y0 + 240 - s - 22, '30 плиток у ряду', '#8fd3ff', null, 16);
-    X.lRows = P.pill(80, 170, ['20', 'рядів'], '#8fd3ff', null, 18);
+    X.dA = P.dim(x0, 312, x0 + 360, 312, A); X.lA = P.pill(330, 340, '4 м 50 см = 450 см', A, null, 23);
+    X.dC = P.dim(530, y0, 530, y0 + 240, Cc); X.lC = P.pill(602, 170, ['3 м =', '300 см'], Cc, null, 22);
+    X.lRow = P.pill(330, y0 + 240 - s - 22, '30 плиток у ряду', '#8fd3ff', null, 20);
+    X.lRows = P.pill(80, 170, ['20', 'рядів'], '#8fd3ff', null, 22);
     // 15 boxes of 40 tiles
     X.crates = P.g();
-    for (let k = 0; k < 15; k++) { const x = 30 + k * 40; P.el('rect', {x, y: 378, width: 34, height: 34, rx: 6, fill: '#c8915a', stroke: '#5a3a1a', 'stroke-width': 2}, X.crates); P.text(x + 17, 395, '40', {'font-size': 15, style: 'fill:#2a1500'}, X.crates); }
-    X.lBox = P.pill(330, 445, '15 ящиків по 40 плиток', '#e9c46a', null, 18);
-    X.lHave = P.pill(330, 492, 'є 15 · 40 = 600 плиток', '#e9c46a', null, 18);
-    X.lNeed = P.pill(330, 535, 'треба 600 = є 600: вистачить', '#5be37f', null, 18);
+    for (let k = 0; k < 15; k++) { const x = 30 + k * 40; P.el('rect', {x, y: 378, width: 34, height: 34, rx: 6, fill: '#c8915a', stroke: '#5a3a1a', 'stroke-width': 2}, X.crates); P.text(x + 17, 395, '40', {'font-size': 18, style: 'fill:#2a1500'}, X.crates); }
+    X.lBox = P.pill(330, 445, '15 ящиків по 40 плиток', '#e9c46a', null, 22);
+    X.lHave = P.pill(330, 492, 'є 15 · 40 = 600 плиток', '#e9c46a', null, 22);
+    X.lNeed = P.pill(330, 535, 'треба 600 = є 600: вистачить', '#5be37f', null, 22);
     X.set = (n, dly) => X.tiles.forEach((t, i) => { if (i >= n) { t.style.display = 'none'; return; } if (!dly || t.style.display !== 'none') { t.style.display = ''; return; }
       K.later(dly * (n > 30 ? Math.floor(i / 30) : i), () => { t.style.display = ''; }); });
     return X;
