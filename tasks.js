@@ -1036,14 +1036,14 @@ T[662] = {
 
 // ---------------- 678: a block with a slot (fig. 190) ----------------
 T[678] = {
-  mod: 7, modName: 'Вантажний відсік', startAz: .45,
+  mod: 7, modName: 'Вантажний відсік', startAz: .7, startPolar: 1.05,
   cond: 'Знайдіть об\'єм фігури, зображеної на рисунку (розміри дано в сантиметрах): брусок <b class="ka">30</b> × <b class="kb">20</b> × <b class="kc">25</b> з вирізом зверху завширшки <b style="color:#ff8a2b">15</b> і завглибшки <b style="color:#ff8a2b">5</b>.',
   steps: ['Розбираємось', 'Цілий брусок', 'Виріз', 'Відповідь'],
   planCards: [{t: 'Знайти об\'єм цілого бруска без вирізу', s: 'Брусок', need: []}, {t: 'Знайти об\'єм вирізу', s: 'Виріз', need: []},
     {t: 'Відняти об\'єм вирізу від об\'єму бруска', s: 'Відповідь', need: [0, 1], h: 'Віднімати можна, коли вже знаємо обидва об\'єми: бруска і вирізу.'}],
   planExtra: {t: 'Додати об\'єм вирізу до об\'єму бруска', h: 'Виріз забрали з бруска, тож його об\'єм не додаємо, а віднімаємо. Ця дія тут зайва.'},
   build(K) {
-    const k = .4, X = {}, col = 0x4a6898; // deep blue-grey: a light block turns white under the lamp and the cut-out disappears
+    const k = .4, X = {}, col = 0x35548a; // deep blue-grey: a light block turns white under the lamp and the cut-out disappears
     const box = (w, h, d, x, y, cc) => K.solidBox(K.root, w * k, h * k, d * k, cc || col, {x: x * k, y: y * k, r: .12});
     box(30, 20, 20, 0, 0); box(7.5, 5, 20, -11.25, 20); box(7.5, 5, 20, 11.25, 20);
     X.slot = box(15, 5, 20, 0, 20); X.slotMat = X.slot.material;
