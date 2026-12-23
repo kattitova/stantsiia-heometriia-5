@@ -1101,19 +1101,19 @@ T[678] = {
 // ---------------- 493: equations on a balance scale (19x = 95, x · 22 = 132, 38x − 16x = 1474, y + 27y = 952, x : 25 = 16, 324 : x = 27) ----------------
 // the scale shows what an equation is: both sides weigh the same. Whatever is done, it is done to both pans, so the scale stays level
 function scales(K) {
-  const P = plan(K, 680, 450), X = {P}, cx = 340, top = 150, L = 230, ORG = '#ff9a3d', DK = '#2a1a10';
+  const P = plan(K, 680, 560), X = {P}, cx = 340, top = 70, L = 230, H = 230, ORG = '#ff9a3d', DK = '#2a1a10';
   // the equation itself is written in the formula plate above the board, like in a notebook; the board holds only the scale
   X.title = {set() {}};
   const sc = X.sc = P.g();
-  P.el('path', {d: `M${cx - 70} 430 L${cx + 70} 430 L${cx + 40} 400 L${cx - 40} 400 Z`, fill: '#5d6b80', stroke: '#0a1020', 'stroke-width': 3}, sc);
-  P.el('rect', {x: cx - 9, y: top, width: 18, height: 252, rx: 6, fill: '#8d9bb3', stroke: '#0a1020', 'stroke-width': 3}, sc);
+  P.el('path', {d: `M${cx - 80} ${top + 330} L${cx + 80} ${top + 330} L${cx + 46} ${top + 298} L${cx - 46} ${top + 298} Z`, fill: '#5d6b80', stroke: '#0a1020', 'stroke-width': 3}, sc);
+  P.el('rect', {x: cx - 9, y: top, width: 18, height: 300, rx: 6, fill: '#8d9bb3', stroke: '#0a1020', 'stroke-width': 3}, sc);
   const beam = P.g(sc); P.el('rect', {x: cx - L - 14, y: top - 8, width: 2 * L + 28, height: 16, rx: 8, fill: '#c9d3df', stroke: '#0a1020', 'stroke-width': 3}, beam);
   P.el('circle', {cx, cy: top, r: 13, fill: '#ffc531', stroke: '#0a1020', 'stroke-width': 3}, sc);
   // a pan: two strings and a tray; its contents sit on the tray
-  const pan = () => { const g = P.g(sc), str = P.el('path', {d: 'M0 0 L-112 120 M0 0 L112 120', stroke: '#c9d3df', 'stroke-width': 3, fill: 'none'}, g);
-    P.el('path', {d: 'M-128 120 L128 120 L112 136 L-112 136 Z', fill: '#8d9bb3', stroke: '#0a1020', 'stroke-width': 3}, g); g.box = P.g(g); return g; };
+  const pan = () => { const g = P.g(sc), str = P.el('path', {d: `M0 0 L-112 ${H} M0 0 L112 ${H}`, stroke: '#c9d3df', 'stroke-width': 3, fill: 'none'}, g);
+    P.el('path', {d: `M-128 ${H} L128 ${H} L112 ${H + 16} L-112 ${H + 16} Z`, fill: '#8d9bb3', stroke: '#0a1020', 'stroke-width': 3}, g); g.box = P.g(g); return g; };
   const pl = pan(), pr = pan();
-  X.okMark = P.pill(cx, 92, '✓ ваги рівні', '#5be37f', sc, 22);
+  X.okMark = P.pill(cx, top - 40, '✓ ваги рівні', '#5be37f', sc, 22);
   let ang = 0;
   const place = a => { ang = a; const r = a * Math.PI / 180, dx = L * Math.cos(r), dy = L * Math.sin(r);
     beam.setAttribute('transform', `rotate(${a} ${cx} ${top})`);
@@ -1125,9 +1125,9 @@ function scales(K) {
   const clear = g => { while (g.box.firstChild) g.box.removeChild(g.box.firstChild); };
   // containers x: n boxes in rows on the left tray; lab = what is written in each (the letter or a found value); cross = the last k are crossed out
   X.left = (n, lab = 'x', o = {}) => {
-    clear(pl); const per = n <= 5 ? n : n <= 12 ? Math.ceil(n / 2) : n <= 24 ? 8 : 10, rows = Math.ceil(n / per), sz = Math.min(46, Math.floor(224 / per) - 3);
+    clear(pl); const per = n <= 5 ? n : n <= 10 ? 5 : n <= 30 ? 6 : 8, rows = Math.ceil(n / per), sz = Math.min(50, Math.floor(232 / per) - 4);
     for (let i = 0; i < n; i++) {
-      const c = i % per, r = Math.floor(i / per), x = -((per - 1) * (sz + 3)) / 2 + c * (sz + 3) - sz / 2, y = 118 - (r + 1) * (sz + 3);
+      const c = i % per, r = Math.floor(i / per), x = -((per - 1) * (sz + 3)) / 2 + c * (sz + 3) - sz / 2, y = H - 2 - (r + 1) * (sz + 3);
       const crossed = o.cross && i >= n - o.cross, g = P.g(pl.box);
       P.el('rect', {x, y, width: sz, height: sz, rx: sz * .18, fill: crossed ? '#5d3a2a' : o.one && i === 0 ? '#ffc531' : ORG, stroke: DK, 'stroke-width': 2}, g);
       P.text(x + sz / 2, y + sz / 2, lab, {'font-size': Math.max(11, sz * (String(lab).length > 1 ? .46 : .6)), style: 'fill:#2a1500'}, g);
@@ -1136,12 +1136,12 @@ function scales(K) {
   };
   // one wide box with its own label (x : 25 is one of 25 equal parts of x; drawn as a thin slice)
   X.leftOne = (lab, wd = 120, ht = 46) => { clear(pl); const g = P.g(pl.box);
-    P.el('rect', {x: -wd / 2, y: 116 - ht, width: wd, height: ht, rx: 9, fill: ORG, stroke: DK, 'stroke-width': 2}, g); P.text(0, 116 - ht / 2, lab, {'font-size': 24, style: 'fill:#2a1500'}, g); };
+    P.el('rect', {x: -wd / 2, y: H - 4 - ht, width: wd, height: ht, rx: 9, fill: ORG, stroke: DK, 'stroke-width': 2}, g); P.text(0, H - 4 - ht / 2, lab, {'font-size': 24, style: 'fill:#2a1500'}, g); };
   // the weight on the right tray
-  X.right = t => { clear(pr); const w = Math.max(84, String(t).length * 17 + 34), g = P.g(pr.box);
-    P.el('path', {d: `M${-w / 2} 116 L${w / 2} 116 L${w / 2 - 12} 62 L${-w / 2 + 12} 62 Z`, fill: '#c9d3df', stroke: '#0a1020', 'stroke-width': 3}, g);
-    P.el('rect', {x: -9, y: 50, width: 18, height: 14, rx: 4, fill: '#8d9bb3', stroke: '#0a1020', 'stroke-width': 2}, g);
-    P.text(0, 90, t, {'font-size': 25, style: 'fill:#13203a'}, g); };
+  X.right = t => { clear(pr); const w = Math.max(96, String(t).length * 19 + 40), g = P.g(pr.box);
+    P.el('path', {d: `M${-w / 2} ${H - 4} L${w / 2} ${H - 4} L${w / 2 - 14} ${H - 70} L${-w / 2 + 14} ${H - 70} Z`, fill: '#c9d3df', stroke: '#0a1020', 'stroke-width': 3}, g);
+    P.el('rect', {x: -10, y: H - 84, width: 20, height: 16, rx: 4, fill: '#8d9bb3', stroke: '#0a1020', 'stroke-width': 2}, g);
+    P.text(0, H - 36, t, {'font-size': 30, style: 'fill:#13203a'}, g); };
   // 324 : x = 27 - here x is the number of equal parts, so a bar cut into parts of 27 shows it better than a scale
   const bar = X.bar = P.g(), bx = 60, bw = 560, by = 190;
   P.el('rect', {x: bx, y: by, width: bw, height: 70, rx: 10, fill: '#2f86e8', stroke: '#0a1020', 'stroke-width': 3}, bar);
