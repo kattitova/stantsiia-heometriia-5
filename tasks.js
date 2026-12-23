@@ -1491,6 +1491,236 @@ T[522] = {
   ]
 };
 
+// ---------------- module 10: like terms as bars of identical containers, brackets as an area ----------------
+// bars(K): a row is a list of items: {c, v, col} a bar of c containers v; {cross: c} - the last c of the previous bar are taken away; '+' a sign; {num: '30'} a plain number block
+function bars(K) {
+  const P = plan(K, 680, 330), X = {P}, cx = 340, BH = 58, COL = ['#ff9a3d', '#ffc531', '#5be37f', '#8fd3ff'];
+  X.title = P.pill(cx, 26, '', '#e0a46a', null, 32);
+  const rows = [P.g(), P.g(), P.g()], RY = [110, 210, 290];
+  X.u = 20;
+  const bw = it => Math.max(44, it.c * X.u);
+  X.row = (k, items) => {
+    const g = rows[k]; while (g.firstChild) g.removeChild(g.firstChild);
+    if (!items) return;
+    const wid = it => typeof it === 'string' ? 34 : it.num ? 70 : it.cross ? 0 : bw(it);
+    let x = cx - items.reduce((a, it) => a + wid(it), 0) / 2, y = RY[k], last = null;
+    for (const it of items) {
+      if (typeof it === 'string') { P.text(x + 17, y, it, {'font-size': 34}, g); x += 34; continue; }
+      if (it.num) { P.el('rect', {x: x + 4, y: y - BH / 2, width: 62, height: BH, rx: 10, fill: '#c9d3df', stroke: '#0a1020', 'stroke-width': 3}, g); P.text(x + 35, y, it.num, {'font-size': 26, style: 'fill:#13203a'}, g); x += 70; continue; }
+      if (it.cross) { // the taken containers: dark, crossed, with their own label under them
+        const w = Math.max(40, it.c * X.u), x0 = last.x + last.w - w;
+        P.el('rect', {x: x0, y: y - BH / 2, width: w, height: BH, rx: 8, fill: '#5d3a2a', stroke: '#ff6b6b', 'stroke-width': 3}, g);
+        P.el('path', {d: `M${x0 + 4} ${y - BH / 2 + 4} L${x0 + w - 4} ${y + BH / 2 - 4} M${x0 + w - 4} ${y - BH / 2 + 4} L${x0 + 4} ${y + BH / 2 - 4}`, stroke: '#ff6b6b', 'stroke-width': 3}, g);
+        P.pill(x0 + w / 2, y + BH / 2 + 26, '−' + (it.c === 1 ? '' : it.c) + it.v, '#ff6b6b', g, 20);
+        continue;
+      }
+      const w = bw(it), col = COL[it.col || 0];
+      P.el('rect', {x, y: y - BH / 2, width: w, height: BH, rx: 8, fill: col, stroke: '#2a1a10', 'stroke-width': 3}, g);
+      // thin seams show that the bar is made of single containers (only where they are wide enough to see)
+      if (X.u >= 6) for (let j = 1; j < it.c; j++) P.el('line', {x1: x + j * X.u, y1: y - BH / 2 + 3, x2: x + j * X.u, y2: y + BH / 2 - 3, stroke: 'rgba(42,26,16,.35)', 'stroke-width': 1.5}, g);
+      P.text(x + w / 2, y - BH / 2 - 18, (it.c === 1 ? '' : it.c) + it.v, {'font-size': 24}, g);
+      last = {x, w}; x += w;
+    }
+  };
+  X.note = (k, t) => { const g = rows[k]; while (g.firstChild) g.removeChild(g.firstChild); if (t) P.pill(cx, RY[k], t, '#5be37f', g, 28); };
+  return X;
+}
+const M10 = {mod: 10, modName: 'Склад контейнерів', plan: true, bg: 'bg-m7.webp'};
+T[461] = Object.assign({}, M10, {
+  cond: 'Спростіть вираз: 1) 13b + 19b; 2) 44d − 37d; 3) 34n + n; 4) 127q − q; 5) 36y − 19y + 23y; 6) 49a + 21a + 30.',
+  steps: ['Розбираємось', 'Додаємо', 'Віднімаємо', 'Три доданки'],
+  build(K) {
+    const X = bars(K);
+    // [title, unit, expression row, result row] for each stage
+    X.ST = [
+      ['13b + 19b', 15, [{c: 13, v: 'b'}, '+', {c: 19, v: 'b', col: 1}], [{c: 32, v: 'b'}]],
+      ['13b + 19b', 15, [{c: 13, v: 'b'}, '+', {c: 19, v: 'b', col: 1}], [{c: 32, v: 'b'}]],
+      ['34n + n', 14, [{c: 34, v: 'n'}, '+', {c: 1, v: 'n', col: 1}], [{c: 35, v: 'n'}]],
+      ['44d − 37d', 11, [{c: 44, v: 'd'}, {cross: 37, v: 'd'}], [{c: 7, v: 'd'}]],
+      ['127q − q', 4, [{c: 127, v: 'q'}, {cross: 1, v: 'q'}], [{c: 126, v: 'q'}]],
+      ['36y − 19y + 23y', 8.5, [{c: 36, v: 'y'}, {cross: 19, v: 'y'}, '+', {c: 23, v: 'y', col: 1}], [{c: 40, v: 'y'}]],
+      ['49a + 21a + 30', 6.5, [{c: 49, v: 'a'}, '+', {c: 21, v: 'a', col: 1}, '+', {num: '30'}], [{c: 70, v: 'a'}, '+', {num: '30'}]]];
+    X.res = ['32b', '32b', '35n', '7d', '126q', '40y', '70a + 30'];
+    X.scene = (i, done) => { const s = X.ST[Math.min(i, X.ST.length - 1)]; X.u = s[1]; X.title.set(s[0] + (done ? ' = ' + X.res[Math.min(i, 6)] : '')); X.row(0, s[2]); X.row(1, done ? s[3] : null); };
+    return X;
+  },
+  state(K, X, i) { X.scene(i, i >= 7); K.formula(F('Однакові контейнери - в одну купку')); },
+  flow: [
+    {step: 1, kind: 'choice', say: 'Привіт! На складі 13 контейнерів b і ще 19 таких самих. Як коротше записати 13b + 19b?', opts: [
+      {t: '32b - разом 32 однакові контейнери b.', ok: true},
+      {t: '32b² - бо b і b.', h: 'b не множимо на b: це просто однакові контейнери. 13 штук і 19 штук - разом 32 штуки.'},
+      {t: 'Ніяк, b невідоме.', h: 'Ми не знаємо, скільки важить b, але знаємо, скільки контейнерів: 13 і ще 19.'}],
+      ok(K, X) { X.scene(0, true); }},
+    {step: 2, kind: 'input', big: true, say: 'Додай: скільки всього контейнерів b?', enter(K, X) { T[461].state(K, X, 1); }, okDelay: 800,
+      fields: [{pre: '13b + 19b = (13 {+} 19)', post: 'b', want: 32, signHints: {'−': 'Контейнери складаємо в одну купку - додаємо.', '·': 'Контейнери складаємо в одну купку - додаємо.', ':': 'Контейнери складаємо в одну купку - додаємо.'}, hint: '13 + 19 = 13 + 20 − 1.'}],
+      ok(K, X) { X.scene(1, true); }},
+    {step: 2, kind: 'input', big: true, say: 'А тут n без числа. Пам\'ятай: n - це 1n, один контейнер.', enter(K, X) { T[461].state(K, X, 2); }, okDelay: 800,
+      fields: [{pre: '34n + n = (34 {+} 1)', post: 'n', want: 35, signHints: {'−': 'Додаємо ще один контейнер.', '·': 'Додаємо ще один контейнер.', ':': 'Додаємо ще один контейнер.'}, hints: {34: 'Не забудь: n - це 1n, один контейнер.'}, hint: '34 + 1 = ?'}],
+      ok(K, X) { X.scene(2, true); }},
+    {step: 3, kind: 'input', big: true, say: 'З 44 контейнерів d забрали 37. Скільки залишилось?', enter(K, X) { T[461].state(K, X, 3); }, okDelay: 800,
+      fields: [{pre: '44d − 37d = (44 {−} 37)', post: 'd', want: 7, signHints: {'+': '37 контейнерів забрали - віднімаємо.', '·': '37 контейнерів забрали - віднімаємо.', ':': '37 контейнерів забрали - віднімаємо.'}, hint: '44 − 37 = 44 − 40 + 3.'}],
+      ok(K, X) { X.scene(3, true); }},
+    {step: 3, kind: 'input', big: true, say: 'З 127 контейнерів q забрали один - q, тобто 1q.', enter(K, X) { T[461].state(K, X, 4); }, okDelay: 800,
+      fields: [{pre: '127q − q = (127 {−} 1)', post: 'q', want: 126, signHints: {'+': 'Один контейнер забрали - віднімаємо.', '·': 'Один контейнер забрали - віднімаємо.', ':': 'Один контейнер забрали - віднімаємо.'}, hints: {127: 'Забрали q - це 1q. Залишилось на один менше.'}, hint: '127 − 1 = ?'}],
+      ok(K, X) { X.scene(4, true); }},
+    {step: 4, kind: 'input', big: true, say: 'Тут три купки: 36 контейнерів, з них забрали 19, і привезли ще 23.', enter(K, X) { T[461].state(K, X, 5); }, okDelay: 800,
+      fields: [{pre: '36y − 19y + 23y = (36 {−} 19 {+} 23)', post: 'y', want: 40, hints: {78: 'Перший знак - мінус: 19 контейнерів забрали.', 32: 'Останній знак - плюс: 23 контейнери привезли.'}, hint: '36 − 19 = 17, а 17 + 23 = ?'}],
+      ok(K, X) { X.scene(5, true); }},
+    {step: 4, kind: 'choice', say: '49a + 21a + 30. Сіре 30 - це не контейнер a, а просто число. Що з ним буде?', enter(K, X) { T[461].state(K, X, 6); }, opts: [
+      {t: '30 залишається окремо: 49a + 21a + 30 = 70a + 30.', ok: true},
+      {t: 'Додаємо до всіх: 49 + 21 + 30 = 100a.', h: '30 - не контейнери a. Складаємо лише однакові: 49a + 21a = 70a, а 30 лишається окремо.'},
+      {t: 'Відповідь 100.', h: 'Ми не знаємо, скільки важить a, тож a залишається. Однакові складаємо: 70a, а 30 окремо.'}],
+      ok(K, X) { X.scene(6, true); }}
+  ],
+  done: 'Склад упорядковано: однакові контейнери в одній купці!',
+  solution: '1) 13b + 19b = <b>32b</b>.<br>2) 44d − 37d = <b>7d</b>.<br>3) 34n + n = <b>35n</b>.<br>4) 127q − q = <b>126q</b>.<br>5) 36y − 19y + 23y = <b>40y</b>.<br>6) 49a + 21a + 30 = <b>70a + 30</b>.',
+  recap: {1: '13b + 19b = <b>32b</b>', 2: '13b + 19b = 32b, 34n + n = <b>35n</b>', 3: '44d − 37d = <b>7d</b>, 127q − q = <b>126q</b>', 4: '36y − 19y + 23y = <b>40y</b>, 49a + 21a + 30 = <b>70a + 30</b>'},
+  ex: [
+    {t: '13b і 19b - однакові контейнери b. Разом їх 13 + 19 = 32: 32b.', show(K, X) { T[461].state(K, X, 1); X.scene(1, true); }},
+    {t: 'n - це 1n, один контейнер: 34n + n = 35n.', show(K, X) { T[461].state(K, X, 2); X.scene(2, true); }},
+    {t: 'Мінус забирає контейнери: 44d − 37d = 7d.', show(K, X) { T[461].state(K, X, 3); X.scene(3, true); }},
+    {t: 'Число без букви не складається з контейнерами: 49a + 21a + 30 = 70a + 30.', show(K, X) { T[461].state(K, X, 6); X.scene(6, true); }}
+  ]
+});
+T[465] = Object.assign({}, M10, {
+  cond: 'Спростіть вираз і обчисліть його значення: 1) 54a − 39a, якщо a = 26; 2) 18m − 5m + 7m, якщо m = 394; 3) 19z − 12z + 33z − 14, якщо z = 82.',
+  steps: ['Розбираємось', 'a = 26', 'm = 394', 'z = 82'],
+  build(K) {
+    const X = bars(K);
+    X.ST = [
+      ['54a − 39a', 9, [{c: 54, v: 'a'}, {cross: 39, v: 'a'}], [{c: 15, v: 'a'}], '15a = 15 · 26'],
+      ['54a − 39a', 9, [{c: 54, v: 'a'}, {cross: 39, v: 'a'}], [{c: 15, v: 'a'}], '15a = 15 · 26'],
+      ['54a − 39a', 9, [{c: 54, v: 'a'}, {cross: 39, v: 'a'}], [{c: 15, v: 'a'}], '15a = 15 · 26'],
+      ['18m − 5m + 7m', 20, [{c: 18, v: 'm'}, {cross: 5, v: 'm'}, '+', {c: 7, v: 'm', col: 1}], [{c: 20, v: 'm'}], '20m = 20 · 394'],
+      ['18m − 5m + 7m', 20, [{c: 18, v: 'm'}, {cross: 5, v: 'm'}, '+', {c: 7, v: 'm', col: 1}], [{c: 20, v: 'm'}], '20m = 20 · 394'],
+      ['19z − 12z + 33z − 14', 8, [{c: 19, v: 'z'}, {cross: 12, v: 'z'}, '+', {c: 33, v: 'z', col: 1}, '−', {num: '14'}], [{c: 40, v: 'z'}, '−', {num: '14'}], '40z − 14 = 40 · 82 − 14'],
+      ['19z − 12z + 33z − 14', 8, [{c: 19, v: 'z'}, {cross: 12, v: 'z'}, '+', {c: 33, v: 'z', col: 1}, '−', {num: '14'}], [{c: 40, v: 'z'}, '−', {num: '14'}], '40z − 14 = 40 · 82 − 14']];
+    X.res = ['15a', '15a', '15a', '20m', '20m', '40z − 14', '40z − 14'];
+    X.val = ['', '', '390', '', '7880', '', '3266'];
+    // stages: 0 choice, 1 simplify, 2 value; 3 simplify, 4 value; 5 simplify, 6 value
+    X.scene = (i, done, valDone) => { const k = Math.min(i, 6), s = X.ST[k], subst = [2, 4, 6].includes(k) || i >= 7;
+      X.u = s[1]; X.title.set(s[0] + (done || subst ? ' = ' + X.res[k] : '')); X.row(0, s[2]); X.row(1, done || subst ? s[3] : null); X.note(2, subst ? s[4] + (valDone || i >= 7 ? ' = ' + X.val[[2, 4, 6].includes(k) ? k : 6] : '') : null); };
+    return X;
+  },
+  state(K, X, i) { X.scene(i); K.formula(F('Спершу спрости, потім підстав')); },
+  flow: [
+    {step: 1, kind: 'choice', say: 'Привіт! Треба знайти 54a − 39a, якщо a = 26. Як зручніше?', opts: [
+      {t: 'Спершу спростити: 54a − 39a = 15a, а потім підставити 26.', ok: true},
+      {t: 'Порахувати 54 · 26 і 39 · 26, а потім відняти.', h: 'Так теж можна, але два великі множення. Спершу спростимо - і множення буде одне.'},
+      {t: 'Відняти 54 − 39 − 26.', h: 'a - це 26 у кожному контейнері, тож множимо, а не віднімаємо. Спершу спростимо: 15a.'}]},
+    {step: 2, kind: 'input', big: true, say: 'З 54 контейнерів a забрали 39. Скільки залишилось?', enter(K, X) { T[465].state(K, X, 1); }, okDelay: 800,
+      fields: [{pre: '54a − 39a = (54 {−} 39)', post: 'a', want: 15, signHints: {'+': '39 контейнерів забрали - віднімаємо.', '·': '39 контейнерів забрали - віднімаємо.', ':': '39 контейнерів забрали - віднімаємо.'}, hint: '54 − 39 = 54 − 40 + 1.'}],
+      ok(K, X) { X.scene(1, true); }},
+    {step: 2, kind: 'input', big: true, say: 'Кожен контейнер a важить 26. Скільки важать 15 контейнерів?', enter(K, X) { T[465].state(K, X, 2); }, okDelay: 800,
+      fields: [{pre: '15 {·} 26 =', want: 390, hints: {41: 'Ти додав. 15 контейнерів по 26 - множимо.', 11: 'Ти відняв. 15 контейнерів по 26 - множимо.'}, hint: '15 · 26 = 10 · 26 + 5 · 26.'}],
+      ok(K, X) { X.scene(2, true, true); }},
+    {step: 3, kind: 'input', big: true, say: '18m − 5m + 7m: забрали 5, привезли 7. Скільки контейнерів m?', enter(K, X) { T[465].state(K, X, 3); }, okDelay: 800,
+      fields: [{pre: '18m − 5m + 7m = (18 {−} 5 {+} 7)', post: 'm', want: 20, hints: {30: 'Перший знак - мінус: 5 контейнерів забрали.', 6: 'Останній знак - плюс: 7 контейнерів привезли.'}, hint: '18 − 5 = 13, а 13 + 7 = ?'}],
+      ok(K, X) { X.scene(3, true); }},
+    {step: 3, kind: 'input', big: true, say: 'm = 394. Скільки важать 20 контейнерів?', enter(K, X) { T[465].state(K, X, 4); }, okDelay: 800,
+      fields: [{pre: '20 {·} 394 =', want: 7880, hints: {414: 'Ти додав. 20 контейнерів по 394 - множимо.', 374: 'Ти відняв. 20 контейнерів по 394 - множимо.'}, hint: '394 · 2 = 788, а помножити на 20 - ще дописати 0.'}],
+      ok(K, X) { X.scene(4, true, true); }},
+    {step: 4, kind: 'input', big: true, say: 'Склади контейнери z. Сіре 14 - просто число, воно лишається окремо.', enter(K, X) { T[465].state(K, X, 5); }, okDelay: 800,
+      fields: [{pre: '19z − 12z + 33z = (19 {−} 12 {+} 33)', post: 'z', want: 40, hints: {64: 'Перший знак - мінус: 12 контейнерів забрали.'}, hint: '19 − 12 = 7, а 7 + 33 = ?'}],
+      ok(K, X) { X.scene(5, true); }},
+    {step: 4, kind: 'input', big: true, say: 'z = 82. Обчисли 40z − 14: спершу множення, потім віднімання.', enter(K, X) { T[465].state(K, X, 6); }, okDelay: 800,
+      fields: [{pre: '40 {·} 82 {−} 14 =', want: 3266, hints: {108: 'Між 40 і 82 множення: 40 контейнерів по 82.', 3294: 'Число 14 віднімаємо, а не додаємо.'}, hint: '40 · 82 = 3280, а 3280 − 14 = ?'}],
+      ok(K, X) { X.scene(6, true, true); }}
+  ],
+  done: 'Готово: 390, 7880 і 3266!',
+  solution: '1) 54a − 39a = 15a; 15 · 26 = <b>390</b>.<br>2) 18m − 5m + 7m = 20m; 20 · 394 = <b>7880</b>.<br>3) 19z − 12z + 33z − 14 = 40z − 14; 40 · 82 − 14 = <b>3266</b>.',
+  recap: {1: 'Спершу спрощуємо, потім підставляємо.', 2: '15a = 15 · 26 = <b>390</b>', 3: '20m = 20 · 394 = <b>7880</b>', 4: '40z − 14 = 40 · 82 − 14 = <b>3266</b>'},
+  ex: [
+    {t: 'Спершу спрощуємо: 54a − 39a = 15a. Тепер лише одне множення.', show(K, X) { T[465].state(K, X, 2); }},
+    {t: 'Кожен контейнер a важить 26: 15 · 26 = 390.', show(K, X) { T[465].state(K, X, 2); X.scene(2, true, true); }},
+    {t: '18m − 5m + 7m = 20m, а 20 · 394 = 7880.', show(K, X) { T[465].state(K, X, 4); X.scene(4, true, true); }},
+    {t: 'Число 14 лишається окремо: 40z − 14 = 40 · 82 − 14 = 3266.', show(K, X) { T[465].state(K, X, 6); X.scene(6, true, true); }}
+  ]
+});
+
+// area(K): k rows of shelves; each part of the bracket is a block of the rectangle; area = k · part. A part with minus is a crossed block cut from the end
+function area(K) {
+  const P = plan(K, 680, 400), X = {P}, cx = 340, top = 100, HT = 170;
+  X.title = P.pill(cx, 30, '', '#e0a46a', null, 32);
+  const g = P.g(); X.g = g;
+  // parts: [{t: 'a', w: 240, col}, {t: '2', w: 90, minus}], k: the multiplier on the left; ins: what is written inside each part once found
+  X.draw = (k, parts, ins) => {
+    while (g.firstChild) g.removeChild(g.firstChild);
+    const W = parts.filter(p => !p.minus).reduce((a, p) => a + p.w, 0), x0 = cx - W / 2 + 20;
+    P.el('line', {x1: x0 - 26, y1: top, x2: x0 - 26, y2: top + HT, stroke: '#c9d3df', 'stroke-width': 4}, g);
+    P.pill(x0 - 58, top + HT / 2, String(k), '#d77bff', g, 30);
+    let x = x0;
+    parts.forEach((p, j) => {
+      if (p.minus) { // cut from the end of the block before: dark, crossed
+        const xm = x - p.w;
+        P.el('rect', {x: xm, y: top, width: p.w, height: HT, fill: '#5d3a2a', stroke: '#ff6b6b', 'stroke-width': 3}, g);
+        P.el('path', {d: `M${xm + 6} ${top + 6} L${xm + p.w - 6} ${top + HT - 6} M${xm + p.w - 6} ${top + 6} L${xm + 6} ${top + HT - 6}`, stroke: '#ff6b6b', 'stroke-width': 3}, g);
+        P.pill(xm + p.w / 2, top + HT + 34, '−' + p.t, '#ff6b6b', g, 24);
+        if (ins && ins[j]) P.pill(xm + p.w / 2, top + HT / 2, ins[j], '#ff6b6b', g, 24);
+        return;
+      }
+      P.el('rect', {x, y: top, width: p.w, height: HT, fill: p.col || '#ff9a3d', stroke: '#2a1a10', 'stroke-width': 3}, g);
+      P.pill(x + p.w / 2, top - 30 + (j ? 0 : 0), p.t, '#c9d3df', g, 24);
+      if (ins && ins[j]) P.pill(x + (p.minusNext ? (p.w - parts[j + 1].w) / 2 : p.w / 2), top + HT / 2, ins[j], '#5be37f', g, 26);
+      x += p.w;
+    });
+  };
+  return X;
+}
+T[459] = Object.assign({}, M10, {
+  cond: 'Розкрийте дужки: 1) 4(a + 2); 2) 3(m − 5); 3) (p − q) · 9; 4) 12(a + b); 5) 5(2m − 1); 6) (3c + 5d) · 14.',
+  steps: ['Розбираємось', 'Сума', 'Різниця', 'Складніші'],
+  build(K) {
+    const X = area(K), Y = '#ffc531';
+    // [title, k, parts, inside when found] for each item; stages: 0 choice, then one per item
+    X.IT = [
+      ['4(a + 2)', 4, [{t: 'a', w: 260}, {t: '2', w: 100, col: Y}], ['4a', '8'], '4a + 8'],
+      ['4(a + 2)', 4, [{t: 'a', w: 260}, {t: '2', w: 100, col: Y}], ['4a', '8'], '4a + 8'],
+      ['12(a + b)', 12, [{t: 'a', w: 220}, {t: 'b', w: 160, col: Y}], ['12a', '12b'], '12a + 12b'],
+      ['3(m − 5)', 3, [{t: 'm', w: 380, minusNext: true}, {t: '5', w: 110, minus: true}], ['3m', '15'], '3m − 15'],
+      ['(p − q) · 9', 9, [{t: 'p', w: 380, minusNext: true}, {t: 'q', w: 130, minus: true}], ['9p', '9q'], '9p − 9q'],
+      ['5(2m − 1)', 5, [{t: '2m', w: 380, minusNext: true}, {t: '1', w: 80, minus: true}], ['10m', '5'], '10m − 5'],
+      ['(3c + 5d) · 14', 14, [{t: '3c', w: 200}, {t: '5d', w: 200, col: Y}], ['42c', '70d'], '42c + 70d']];
+    X.scene = (i, done) => { const it = X.IT[Math.min(i, 6)]; X.title.set(it[0] + (done ? ' = ' + it[4] : '')); X.draw(it[1], it[2], done ? it[3] : null); };
+    return X;
+  },
+  state(K, X, i) { X.scene(i, i >= 7); K.formula(F('k(a + b) = ka + kb', 'k(a − b) = ka − kb')); },
+  flow: [
+    {step: 1, kind: 'choice', say: 'Привіт! Тут 4 полиці, на кожній a контейнерів і ще 2. Скільки всього? Як розкрити 4(a + 2)?', opts: [
+      {t: '4a + 8 - множимо на 4 і a, і 2.', ok: true},
+      {t: '4a + 2 - множимо лише a.', h: 'На кожній з 4 полиць є і a, і ще 2. Тож 2 теж множимо на 4: 4 · 2 = 8.'},
+      {t: '6a - додаємо 4 і 2.', h: 'a і 2 - різні речі: a - контейнери, 2 - число. Множимо 4 на кожну частину: 4a + 8.'}],
+      ok(K, X) { X.scene(0, true); }},
+    {step: 2, kind: 'input', say: 'Помнож 4 на кожну частину дужки.', enter(K, X) { T[459].state(K, X, 1); }, okDelay: 800,
+      fields: [{pre: '4 {·} a =', post: 'a', want: 4, hint: '4 полиці по a - це 4a.', signHints: {'+': '4 полиці по a - множимо.', '−': '4 полиці по a - множимо.', ':': '4 полиці по a - множимо.'}}, {pre: '4 {·} 2 =', want: 8, hints: {6: 'Ти додав. 4 полиці по 2 - множимо.', 2: 'Ти відняв. 4 полиці по 2 - множимо.'}, hint: '4 · 2 = ?'}],
+      ok(K, X) { X.scene(1, true); }},
+    {step: 2, kind: 'input', say: '12(a + b): помнож 12 і на a, і на b.', enter(K, X) { T[459].state(K, X, 2); }, okDelay: 800,
+      fields: [{pre: '12 {·} a =', post: 'a', want: 12, hint: '12 полиць по a - це 12a.', signHints: {'+': 'Множимо 12 на a.', '−': 'Множимо 12 на a.', ':': 'Множимо 12 на a.'}}, {pre: '12 {·} b =', post: 'b', want: 12, hint: '12 полиць по b - це 12b.', signHints: {'+': 'Множимо 12 на b.', '−': 'Множимо 12 на b.', ':': 'Множимо 12 на b.'}}],
+      ok(K, X) { X.scene(2, true); }},
+    {step: 3, kind: 'input', say: '3(m − 5): на кожній з 3 полиць m, але 5 забрали. Помнож 3 на обидві частини.', enter(K, X) { T[459].state(K, X, 3); }, okDelay: 800,
+      fields: [{pre: '3 {·} m =', post: 'm', want: 3, hint: '3 полиці по m - це 3m.', signHints: {'+': 'Множимо 3 на m.', '−': 'Множимо 3 на m.', ':': 'Множимо 3 на m.'}}, {pre: '3 {·} 5 =', want: 15, hints: {8: 'Ти додав. З кожної з 3 полиць забрали по 5 - множимо.', 2: 'Ти відняв. З кожної з 3 полиць забрали по 5 - множимо.'}, hint: '3 · 5 = ?'}],
+      ok(K, X) { X.scene(3, true); }},
+    {step: 3, kind: 'input', say: '(p − q) · 9: дужка може стояти й першою. Помнож 9 на p і на q.', enter(K, X) { T[459].state(K, X, 4); }, okDelay: 800,
+      fields: [{pre: '9 {·} p =', post: 'p', want: 9, hint: '9 полиць по p - це 9p.', signHints: {'+': 'Множимо 9 на p.', '−': 'Множимо 9 на p.', ':': 'Множимо 9 на p.'}}, {pre: '9 {·} q =', post: 'q', want: 9, hint: '9 полиць по q - це 9q.', signHints: {'+': 'Множимо 9 на q.', '−': 'Множимо 9 на q.', ':': 'Множимо 9 на q.'}}],
+      ok(K, X) { X.scene(4, true); }},
+    {step: 4, kind: 'input', say: '5(2m − 1): на полиці 2m, тож 5 · 2m = 10m.', enter(K, X) { T[459].state(K, X, 5); }, okDelay: 800,
+      fields: [{pre: '5 {·} 2m =', post: 'm', want: 10, signHints: {'+': '5 полиць по 2m - множимо.', '−': '5 полиць по 2m - множимо.', ':': '5 полиць по 2m - множимо.'}, hints: {7: 'Ти додав 5 + 2. 5 полиць по 2m - множимо: 5 · 2 = 10.', 2: '5 · 2m - це не 2m. 5 полиць по 2m: 5 · 2 = 10.'}, hint: '5 · 2 = 10, тож 5 · 2m = 10m.'}, {pre: '5 {·} 1 =', want: 5, hints: {6: 'Ти додав. 5 полиць по 1 - множимо.', 4: 'Ти відняв. 5 полиць по 1 - множимо.'}, hint: '5 · 1 = ?'}],
+      ok(K, X) { X.scene(5, true); }},
+    {step: 4, kind: 'input', say: '(3c + 5d) · 14: помнож 14 на 3c і на 5d.', enter(K, X) { T[459].state(K, X, 6); }, okDelay: 800,
+      fields: [{pre: '14 {·} 3c =', post: 'c', want: 42, signHints: {'+': 'Множимо 14 на 3c.', '−': 'Множимо 14 на 3c.', ':': 'Множимо 14 на 3c.'}, hints: {17: 'Ти додав. 14 · 3 = 42.'}, hint: '14 · 3 = 42, тож 14 · 3c = 42c.'}, {pre: '14 {·} 5d =', post: 'd', want: 70, signHints: {'+': 'Множимо 14 на 5d.', '−': 'Множимо 14 на 5d.', ':': 'Множимо 14 на 5d.'}, hints: {19: 'Ти додав. 14 · 5 = 70.'}, hint: '14 · 5 = 70.'}],
+      ok(K, X) { X.scene(6, true); }}
+  ],
+  done: 'Дужки розкрито: на кожну частину множимо!',
+  solution: '1) 4(a + 2) = <b>4a + 8</b>.<br>2) 3(m − 5) = <b>3m − 15</b>.<br>3) (p − q) · 9 = <b>9p − 9q</b>.<br>4) 12(a + b) = <b>12a + 12b</b>.<br>5) 5(2m − 1) = <b>10m − 5</b>.<br>6) (3c + 5d) · 14 = <b>42c + 70d</b>.',
+  recap: {1: 'Число перед дужкою множимо на кожну частину.', 2: '4(a + 2) = <b>4a + 8</b>, 12(a + b) = <b>12a + 12b</b>', 3: '3(m − 5) = <b>3m − 15</b>, (p − q) · 9 = <b>9p − 9q</b>', 4: '5(2m − 1) = <b>10m − 5</b>, (3c + 5d) · 14 = <b>42c + 70d</b>'},
+  ex: [
+    {t: '4 полиці, на кожній a і ще 2. Разом: 4 · a + 4 · 2 = 4a + 8.', show(K, X) { T[459].state(K, X, 1); X.scene(1, true); }},
+    {t: 'Мінус у дужці: з кожної полиці забрали по 5. 3(m − 5) = 3m − 15.', show(K, X) { T[459].state(K, X, 3); X.scene(3, true); }},
+    {t: 'Дужка може стояти першою: (p − q) · 9 = 9p − 9q.', show(K, X) { T[459].state(K, X, 4); X.scene(4, true); }},
+    {t: '5 · 2m = 10m, бо 5 полиць по 2m: 5(2m − 1) = 10m − 5.', show(K, X) { T[459].state(K, X, 5); X.scene(5, true); }}
+  ]
+});
+
 const ROOMS = {1: [634], 2: [633], 3: [643, 644], 4: [645], 5: [629, 630, 635], 7: [662, 667, 669, 674, 678], 8: [685]};
 for (const [m, list] of Object.entries(ROOMS)) for (const n of list) if (T[n]) {
   T[n].bg = T[n].bg || `bg-m${m}.webp`;
