@@ -363,7 +363,7 @@ T[685] = {
     const dB = K.dimLine(g2, K.C.b, [A / 2 + 1.9, .25, -B / 2], [A / 2 + 1.9, .25, B / 2], [0, 1, 0], 0);
     const dC = K.dimLine(g2, K.C.c, [A / 2 + 1.3, 0, B / 2 + 1.3], [A / 2 + 1.3, C, B / 2 + 1.3], [1, 0, -1], 0);
     X.lA = K.label('a', at(dA).add(K.V3(0, -.9, .9)), '25 см', 'a');
-    X.lB = K.label('b', at(dB).add(K.V3(1.4, -.6, 0)), '8 см', 'b');
+    X.lB = K.label('b', at(dB).add(K.V3(2.2, -.9, .6)), '8 см', 'b');
     X.lH = K.label('c', at(dC).add(K.V3(1.5, 0, 1)), '?', 'c');
     return X;
   },
