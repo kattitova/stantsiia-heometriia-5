@@ -1170,7 +1170,7 @@ function scales(K) {
   return X;
 }
 T[493] = {
-  mod: 11, modName: 'Реактор', plan: true, bg: 'bg-m8.webp',
+  mod: 11, modName: 'Реактор', plan: true, bg: 'bg-m11.webp',
   cond: 'Розв\'яжіть рівняння: 1) 19x = 95; 2) x · 22 = 132; 3) 38x − 16x = 1474; 4) y + 27y = 952; 5) x : 25 = 16; 6) 324 : x = 27.',
   steps: ['Розбираємось', 'Множник', 'Подібні', 'Ділення'],
   build(K) {
@@ -1283,7 +1283,7 @@ function notebook(K, X, i, recs, n) {
 }
 // ---------------- 520: like terms first, then the balloon or the weight, then division ----------------
 T[520] = {
-  mod: 11, modName: 'Реактор', plan: true, bg: 'bg-m8.webp',
+  mod: 11, modName: 'Реактор', plan: true, bg: 'bg-m11.webp',
   cond: 'Розв\'яжіть рівняння: 1) 14x + 4x − 48 = 240; 2) 25b − 7b − 9 = 279; 3) 16a − 7a + 96 = 222; 4) 20y + 5y + y + 19 = 227.',
   steps: ['Розбираємось', 'x', 'b і a', 'y'],
   build(K) {
@@ -1404,7 +1404,7 @@ function lids(K) {
   return X;
 }
 T[522] = {
-  mod: 11, modName: 'Реактор', plan: true, bg: 'bg-m8.webp',
+  mod: 11, modName: 'Реактор', plan: true, bg: 'bg-m11.webp',
   cond: 'Розв\'яжіть рівняння: 1) (x + 14) : 9 = 13; 2) 966 : (x + 17) = 23; 3) x : 8 − 6 = 49; 4) 52 + 72 : x = 56; 5) 56 : (x − 6) = 8; 6) 56 : x − 6 = 8.',
   steps: ['Розбираємось', 'Дужки', 'Без дужок', 'Порівняй'],
   build(K) {
@@ -1534,7 +1534,7 @@ function bars(K) {
   X.note = (k, t) => { const g = rows[k]; while (g.firstChild) g.removeChild(g.firstChild); if (t) P.pill(cx, RY[k], t, '#5be37f', g, 28); };
   return X;
 }
-const M10 = {mod: 10, modName: 'Склад контейнерів', plan: true, bg: 'bg-m7.webp'};
+const M10 = {mod: 10, modName: 'Склад контейнерів', plan: true, bg: 'bg-m10.webp'};
 T[461] = Object.assign({}, M10, {
   cond: 'Спростіть вираз: 1) 13b + 19b; 2) 44d − 37d; 3) 34n + n; 4) 127q − q; 5) 36y − 19y + 23y; 6) 49a + 21a + 30.',
   steps: ['Розбираємось', 'Додаємо', 'Віднімаємо', 'Три доданки'],
@@ -1837,7 +1837,7 @@ function table(K) {
   };
   return X;
 }
-const M11 = {mod: 11, modName: 'Реактор', plan: true, bg: 'bg-m8.webp'};
+const M11 = {mod: 11, modName: 'Реактор', plan: true, bg: 'bg-m11.webp'};
 // a word problem: D = {cols, rows by stage, notes by stage, flow, ...}
 function wordTask(n, o) {
   T[n] = Object.assign({}, M11, o, {
@@ -1977,7 +1977,7 @@ for (const [m, list] of Object.entries(ROOMS)) for (const n of list) if (T[n]) {
 // ---------------- module 9: unknown addend, minuend, subtrahend on a part-whole bar ----------------
 // the top bar is everything together, the bars under it are its parts. An unknown part = whole − the known part; an unknown whole = the sum of the parts.
 // a part in a bracket can be covered by a lid «?», as in 522, and found first
-const M9 = {mod: 9, modName: 'Енергоблок', plan: true, bg: 'bg-m7.webp'};
+const M9 = {mod: 9, modName: 'Енергоблок', plan: true, bg: 'bg-m9.webp'};
 function wholeBar(K) {
   const P = plan(K, 680, 380), X = {P}, x0 = 60, W = 560, ORG = '#ff9a3d', LID = '#d77bff', KN = '#5cc0f5';
   P.el('rect', {x: 0, y: 0, width: 680, height: 318, fill: 'none'}); // a fixed frame, so nothing jumps between stages
