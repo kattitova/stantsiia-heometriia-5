@@ -37,6 +37,7 @@ header .sp{flex:1}
 .dragtip{position:absolute;left:12px;bottom:12px;padding:6px 12px;border-radius:10px;background:rgba(8,14,30,.85);border:2px solid var(--line);color:var(--mute);font-size:15px;pointer-events:none;white-space:nowrap;transition:opacity .6s;z-index:3}
 .map{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform .6s cubic-bezier(.4,0,.2,1)}
 .map img{display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
+.map #sky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .hot{position:absolute;border-radius:50%;border:0;background:none;padding:0;cursor:pointer}
 .ring{position:absolute;border-radius:50%;pointer-events:none;border:9px solid var(--c);box-shadow:0 0 36px 10px var(--c),inset 0 0 26px 4px var(--c);opacity:0;transition:opacity .4s}
 .ring.on{opacity:.95;animation:breathe 3.2s ease-in-out infinite}
@@ -129,7 +130,7 @@ header .sp{flex:1}
 </header>
 <div class="stage" id="stage">
   <div class="dragtip" id="dragtip">Карту можна тягнути</div>
-  <div class="map" id="map"><img id="mapImg" src="map.webp" alt="Карта космічної станції з одинадцятьма модулями навколо центрального ядра" draggable="false"></div>
+  <div class="map" id="map"><img id="mapImg" src="map.webp" alt="Карта космічної станції з одинадцятьма модулями навколо центрального ядра" draggable="false"><canvas id="sky" aria-hidden="true"></canvas></div>
   <aside class="card" id="card" aria-live="polite"><div class="top"><h2 class="disp" id="cardTitle"></h2><button class="btn ico" id="cardClose" aria-label="Закрити"></button></div><div class="body" id="cardBody"></div></aside>
   <div class="loader" id="ld" role="status"><span id="ldBot"></span><div class="lt disp">Завантажую станцію...</div><div class="lbar"><i></i></div><div class="ls" id="ldSub"></div></div>
 </div>
@@ -346,11 +347,60 @@ $('mclose').onclick = () => { $('modal').hidden = true; $('rewards').focus(); };
 $('modal').addEventListener('click', e => { if (e.target.id === 'modal') $('mclose').click(); });
 addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('modal').hidden) $('mclose').click(); else if (card.classList.contains('open')) closeCard(); });
 
+// ---------- living sky: stars fade in and out, now and then a comet flies by; both only over the dark sky of the map, so they pass behind the station ----------
+function initSky() {
+  const img = $('mapImg'), cv = $('sky'); if (!cv || cv.dataset.on) return; cv.dataset.on = 1;
+  const W = 1200, H = Math.round(W * img.naturalHeight / img.naturalWidth); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d'), mask = document.createElement('canvas'); mask.width = W; mask.height = H;
+  const mc = mask.getContext('2d'); let dark;
+  try {
+    mc.drawImage(img, 0, 0, W, H); const d = mc.getImageData(0, 0, W, H); dark = new Float32Array(W * H);
+    for (let i = 0; i < W * H; i++) { const l = .3 * d.data[i * 4] + .55 * d.data[i * 4 + 1] + .15 * d.data[i * 4 + 2]; const a = Math.max(0, Math.min(1, (78 - l) / 26)); dark[i] = a; d.data[i * 4] = d.data[i * 4 + 1] = d.data[i * 4 + 2] = 255; d.data[i * 4 + 3] = a * 255; }
+    mc.putImageData(d, 0, 0);
+  } catch (e) { cv.remove(); return; } // the picture cannot be read: no sky effects
+  const dk = (x, y) => x >= 0 && y >= 0 && x < W && y < H && dark[(y | 0) * W + (x | 0)] > .9;
+  const isDark = (x, y) => dk(x, y) && dk(x - 12, y) && dk(x + 12, y) && dk(x, y - 12) && dk(x, y + 12); // well inside the sky, not in a dark corner of the station
+  const stars = [];
+  for (let k = 0; stars.length < 110 && k < 5000; k++) { const x = Math.random() * W, y = Math.random() * H; if (isDark(x, y)) stars.push({x, y, r: .7 + Math.random() * 1.6, w: .6 + Math.random() * 1.4, ph: Math.random() * 6.3, big: Math.random() < .14}); }
+  const comets = []; let nextComet = 2500, last = 0;
+  const spawn = () => { const fromLeft = Math.random() < .5, x = fromLeft ? -60 : W + 60, y = Math.random() * H * .45, sp = 420 + Math.random() * 300, ang = (.18 + Math.random() * .28) * (fromLeft ? 1 : -1);
+    comets.push({x, y, vx: Math.cos(ang) * sp * (fromLeft ? 1 : -1), vy: Math.abs(Math.sin(ang)) * sp, len: 110 + Math.random() * 110}); };
+  const draw = t => {
+    ctx.clearRect(0, 0, W, H);
+    for (const s of stars) {
+      const a = Math.pow(Math.max(0, Math.sin(t / 1000 * s.w + s.ph)), 2);
+      if (a < .02) continue;
+      ctx.globalAlpha = a; ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.3); ctx.fill();
+      if (s.big) { ctx.strokeStyle = 'rgba(200,230,255,.9)'; ctx.lineWidth = 1; const L = s.r * 4 * a; ctx.beginPath(); ctx.moveTo(s.x - L, s.y); ctx.lineTo(s.x + L, s.y); ctx.moveTo(s.x, s.y - L); ctx.lineTo(s.x, s.y + L); ctx.stroke(); }
+    }
+    ctx.globalAlpha = 1;
+    for (const c of comets) {
+      const n = Math.hypot(c.vx, c.vy), tx = c.x - c.vx / n * c.len, ty = c.y - c.vy / n * c.len, g = ctx.createLinearGradient(c.x, c.y, tx, ty);
+      g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.25, 'rgba(140,220,255,.55)'); g.addColorStop(1, 'rgba(140,220,255,0)');
+      ctx.strokeStyle = g; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(tx, ty); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(c.x, c.y, 2.6, 0, 6.3); ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'destination-in'; ctx.drawImage(mask, 0, 0); ctx.globalCompositeOperation = 'source-over';
+  };
+  if (RM) { draw(1500); return; } // reduced motion: a still starry sky
+  const loop = t => {
+    requestAnimationFrame(loop);
+    if (document.hidden || t - last < 33) return;
+    const dt = Math.min(100, t - last); last = t;
+    if ((nextComet -= dt) <= 0) { spawn(); nextComet = 5000 + Math.random() * 7000; }
+    for (const c of comets) { c.x += c.vx * dt / 1000; c.y += c.vy * dt / 1000; }
+    for (let i = comets.length - 1; i >= 0; i--) { const c = comets[i]; if (c.x < -400 || c.x > W + 400 || c.y > H + 300) comets.splice(i, 1); }
+    draw(t);
+  };
+  requestAnimationFrame(loop);
+}
+
 // ---------- start ----------
 function save() { try { window.claude?.hot?.snapshot(() => ({selected, cardMode, openNo})); } catch (e) {} }
 function start(d) {
   drawHeader(); drawLabels(); layout();
-  const img = $('mapImg'), done = () => { $('ld').hidden = true; placeLabels(); };
+  const img = $('mapImg'), done = () => { $('ld').hidden = true; placeLabels(); initSky(); };
   if (img.complete && img.naturalWidth) done();
   else { img.addEventListener('load', done); img.addEventListener('error', () => { $('ld').classList.add('err'); $('ld').querySelector('.lt').textContent = 'Не вдалося завантажити карту'; $('ldSub').innerHTML = 'Перевір інтернет і спробуй ще раз.<br><br><button class="btn pri" onclick="location.reload()">Спробувати ще раз</button>'; }); }
   if (d && Number.isInteger(d.selected) && d.selected >= 0 && d.selected < MODS.length) select(d.selected);
