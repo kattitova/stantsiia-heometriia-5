@@ -361,10 +361,10 @@ function initSky() {
   const dk = (x, y) => x >= 0 && y >= 0 && x < W && y < H && dark[(y | 0) * W + (x | 0)] > .9;
   const isDark = (x, y) => dk(x, y) && dk(x - 12, y) && dk(x + 12, y) && dk(x, y - 12) && dk(x, y + 12); // well inside the sky, not in a dark corner of the station
   const stars = [];
-  for (let k = 0; stars.length < 110 && k < 5000; k++) { const x = Math.random() * W, y = Math.random() * H; if (isDark(x, y)) stars.push({x, y, r: .7 + Math.random() * 1.6, w: .6 + Math.random() * 1.4, ph: Math.random() * 6.3, big: Math.random() < .14}); }
+  for (let k = 0; stars.length < 110 && k < 5000; k++) { const x = Math.random() * W, y = Math.random() * H; if (isDark(x, y)) stars.push({x, y, r: 1.6 + Math.random() * 2.4, w: .6 + Math.random() * 1.4, ph: Math.random() * 6.3, big: Math.random() < .14}); }
   const comets = []; let nextComet = 2500, last = 0;
-  const spawn = () => { const fromLeft = Math.random() < .5, x = fromLeft ? -60 : W + 60, y = Math.random() * H * .45, sp = 420 + Math.random() * 300, ang = (.18 + Math.random() * .28) * (fromLeft ? 1 : -1);
-    comets.push({x, y, vx: Math.cos(ang) * sp * (fromLeft ? 1 : -1), vy: Math.abs(Math.sin(ang)) * sp, len: 110 + Math.random() * 110}); };
+  const spawn = () => { const fromLeft = Math.random() < .5, x = fromLeft ? -60 : W + 60, y = Math.random() * H * .45, sp = 650 + Math.random() * 400, ang = (.18 + Math.random() * .28) * (fromLeft ? 1 : -1);
+    comets.push({x, y, vx: Math.cos(ang) * sp * (fromLeft ? 1 : -1), vy: Math.abs(Math.sin(ang)) * sp, len: 180 + Math.random() * 160}); };
   const draw = t => {
     ctx.clearRect(0, 0, W, H);
     for (const s of stars) {
@@ -372,17 +372,18 @@ function initSky() {
       if (a < .02) continue;
       ctx.globalAlpha = a; ctx.fillStyle = '#fff';
       ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.3); ctx.fill();
-      if (s.big) { ctx.strokeStyle = 'rgba(200,230,255,.9)'; ctx.lineWidth = 1; const L = s.r * 4 * a; ctx.beginPath(); ctx.moveTo(s.x - L, s.y); ctx.lineTo(s.x + L, s.y); ctx.moveTo(s.x, s.y - L); ctx.lineTo(s.x, s.y + L); ctx.stroke(); }
+      if (s.big) { ctx.strokeStyle = 'rgba(200,230,255,.9)'; ctx.lineWidth = 1.6; const L = s.r * 3.2 * a; ctx.beginPath(); ctx.moveTo(s.x - L, s.y); ctx.lineTo(s.x + L, s.y); ctx.moveTo(s.x, s.y - L); ctx.lineTo(s.x, s.y + L); ctx.stroke(); }
     }
     ctx.globalAlpha = 1;
     for (const c of comets) {
       const n = Math.hypot(c.vx, c.vy), tx = c.x - c.vx / n * c.len, ty = c.y - c.vy / n * c.len, g = ctx.createLinearGradient(c.x, c.y, tx, ty);
       g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.25, 'rgba(140,220,255,.55)'); g.addColorStop(1, 'rgba(140,220,255,0)');
-      ctx.strokeStyle = g; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(tx, ty); ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(c.x, c.y, 2.6, 0, 6.3); ctx.fill();
+      ctx.strokeStyle = g; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(tx, ty); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(c.x, c.y, 4.5, 0, 6.3); ctx.fill();
     }
     ctx.globalCompositeOperation = 'destination-in'; ctx.drawImage(mask, 0, 0); ctx.globalCompositeOperation = 'source-over';
   };
+  cv.spawn = spawn;
   if (RM) { draw(1500); return; } // reduced motion: a still starry sky
   const loop = t => {
     requestAnimationFrame(loop);
